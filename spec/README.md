@@ -31,16 +31,22 @@ Unify AI coding in Gondolin sandboxes, code editing, Kanban orchestration, multi
 - **`req:apps.auto_register_services`** `igouss.apps` auto-registers any standalone HTTP/WS service exposing `GET /.well-known/pi-service.json` via Nix config with zero new TS files.
 - **`req:apps.trusted_postmessage_bus`** `igouss.apps` accepts a structured `postMessage` envelope strictly from configured trusted origins and forwards context into the active Pi Roam session.
 
+### Epistemic CI/CD & Change-ID Review
+- **`req:cicd.run_attestation_ledger`** `pi-cicd` records fail-closed run attestations bound to `jj` Change-IDs, `igouss/hashid` targets (`requirements.toon` `format: 3`), and claim-strength lattice outcomes, self-registering its UI via `igouss.apps` (`GET /.well-known/pi-service.json`).
+- **`req:cicd.change_id_review_join`** Reviewing a `jj` Change-ID joins attestations and review comments deterministically across rebases and reports merge readiness only when the latest attestation is verified, comments are resolved, and the verdict is approved.
+
 ## 3. Invariants & Properties
 
 - **`inv:fork.source_immutable`**: Forking never mutates `source`, never stops a running VM without explicit confirmation, and never exposes raw secrets.
 - **`inv:fork.no_secret_policy_widening`**: Agent forks inheriting secrets reject any widening of egress or mount policy.
 - **`inv:gui.loopback_private_ipc_and_presets`**: `pi-wayland-guid` binds loopback-only behind authenticated ingress, keeps child compositor/stream IPC private, and restricts agent launches to configured presets.
 - **`inv:apps.origin_and_token_isolation`**: `igouss.apps` enforces strict `postMessage` origin checks and keeps server-side service tokens out of browsers and agents.
+- **`inv:cicd.fail_closed_attestation_and_idempotency`**: Attestations fail closed on claim-lattice upgrades, incomplete coverage, non-valid sources, fake replay claims, and idempotency payload conflicts, and never mark a run verified when coverage is incomplete or sources are non-valid.
 - **Properties:**
   - **`prop:fork.atomic_rollback`** (`invariant`, covers `req:fork.clone_preserves_source, req:fork.reject_invalid_requests, inv:fork.source_immutable, inv:fork.no_secret_policy_widening`): Failed or rejected forks leave zero orphaned disks, tokens, or entities.
   - **`prop:gui.session_core_bounds`** (`invariant`, covers `req:gui.headless_stream_and_presets, req:gui.clamp_viewport_bounds, inv:gui.loopback_private_ipc_and_presets`): Pure core `GuiSession` stays transport-agnostic, clamps viewport dimensions, and blocks arbitrary agent commands.
   - **`prop:apps.fault_isolation`** (`invariant`, covers `req:apps.auto_register_services, req:apps.trusted_postmessage_bus, inv:apps.origin_and_token_isolation`): `igouss.apps` rejects untrusted origins and malformed manifests without breaking healthy services.
+  - **`prop:cicd.change_review_determinism`** (`invariant`, covers `req:cicd.run_attestation_ledger, req:cicd.change_id_review_join, inv:cicd.fail_closed_attestation_and_idempotency`): Recording matching retries is idempotent, conflicting payload retries reject cleanly, and Change-ID review summaries produce identical ordering regardless of input order.
 
 ## 4. Vertical Slices
 
@@ -54,7 +60,7 @@ Unify AI coding in Gondolin sandboxes, code editing, Kanban orchestration, multi
 | **`slice:wayland-packaging`** | `PH3` | `devbox-nix` | Package `igouss.apps` + `pi-wayland-guid` service/ingress + optional sandbox guest binary | `req:gui.self_register_manifest, req:gui.headless_stream_and_presets, req:gui.sandbox_software_mode, req:apps.auto_register_services` | `planned` |
 | **`slice:journal`** | `PH4` | `pi-journal` | Standalone polyglot Journal service via `igouss.apps` | `req:apps.auto_register_services, req:apps.trusted_postmessage_bus` | `backlog` |
 | **`slice:web-ide`** | `PH4` | `pi-web-ide` | Standalone Web IDE service via `igouss.apps` | `req:apps.auto_register_services` | `backlog` |
-| **`slice:cicd`** | `PH4` | `pi-cicd` | Standalone CI/CD service via `igouss.apps` | `req:apps.auto_register_services, req:apps.trusted_postmessage_bus` | `backlog` |
+| **`slice:cicd`** | `PH4` | `pi-cicd` | Standalone CI/CD & Change-ID review service via `igouss.apps` | `req:apps.auto_register_services, req:apps.trusted_postmessage_bus, req:cicd.run_attestation_ledger, req:cicd.change_id_review_join, inv:cicd.fail_closed_attestation_and_idempotency, prop:cicd.change_review_determinism` | `backlog` |
 
 ## 5. ADRs, Open Questions & Non-Goals
 
