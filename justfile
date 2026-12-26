@@ -11,6 +11,7 @@ check:
     node scripts/check-hygiene.mjs
     node scripts/check-docs.mjs
     node --test scripts/check-docs.test.mjs
+    arch-check check .
 
 # Full verification gate (1:1 parity with pre-commit & CI)
 gate: check
