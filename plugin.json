@@ -1,0 +1,8 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "igouss.workspace",
+  "version": "0.1.0",
+  "title": "Workspace",
+  "icon": "apps",
+  "description": "Standalone Pi Roam Workspace app composing AI sessions, files, Kanban, terminals, and drop-in surfaces over native Pi Roam primitives."
+}

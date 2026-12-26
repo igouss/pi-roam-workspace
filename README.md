@@ -1,8 +1,8 @@
-# Pi Roam Personal Workspace (`igouss.workspace`)
+# Workspace
 
-A **standalone Pi Roam App** (`igouss.workspace.app`) built directly on Pi Roam's foundational libraries (`PaneLayout`, `SessionFrame`, `HostedView`, `FileViewers`, `KeptTerminals`, and standard `Places`) with a modular **Surface & Capability Registry Model** that brings together AI coding in isolated micro-VM sandboxes, code editing, Kanban orchestration, daily journaling, multi-host terminals/SSH, and lightweight Wayland Linux GUI streaming — while staying cleanly extensible for future surfaces such as a **Web IDE** and **CI/CD**.
+A **standalone Pi Roam App** (`igouss.workspace.app`, plugin `igouss.workspace`) built directly on Pi Roam's foundational libraries (`PaneLayout`, `SessionFrame`, `HostedView`, `FileViewers`, `KeptTerminals`, and standard `Places`) with a modular **Surface & Capability Registry Model** that brings together AI coding in isolated micro-VM sandboxes, code editing, Kanban orchestration, daily journaling, multi-host terminals/SSH, and lightweight Wayland Linux GUI streaming — while staying cleanly extensible for future surfaces such as a **Web IDE** and **CI/CD**.
 
-> **Status:** Architecture, ADRs (`D1`–`D9`), specifications, mechanical architecture fitness functions, and vertical slice roadmap complete — ready for Slice `S0` implementation. Start with [`AGENTS.md`](AGENTS.md) and [`spec/README.md`](spec/README.md).
+> **Status:** Slices `S0` (zero-dep public contract) and `S3` (pure core + standalone `WorkspaceApp` over native `PaneLayout` + Chromium tests) implemented. Start with [`AGENTS.md`](AGENTS.md) and [`spec/README.md`](spec/README.md).
 
 ## Component & Repository Topology
 

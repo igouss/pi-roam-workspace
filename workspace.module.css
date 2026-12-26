@@ -1,0 +1,265 @@
+.app {
+  display: flex;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  overflow: hidden;
+  background: var(--color-surface-default, #ffffff);
+  color: var(--color-text-default, #111827);
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  inline-size: 240px;
+  border-inline-end: 1px solid var(--color-border-subtle, rgba(128, 128, 128, 0.2));
+  background: var(--color-surface-subtle, rgba(128, 128, 128, 0.04));
+}
+
+.sidebar[data-collapsed="true"] {
+  inline-size: 56px;
+}
+
+.titleRow {
+  flex-shrink: 0;
+  block-size: var(--title-row-block-size, 0px);
+  -webkit-app-region: drag;
+}
+
+.railHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px 6px;
+}
+
+.railTitle {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.railContent {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.sidebar[data-collapsed="true"] .railContent {
+  display: none;
+}
+
+.section {
+  margin-block-end: 14px;
+}
+
+.sectionHeading {
+  margin: 0 0 6px;
+  padding-inline: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted, #6b7280);
+}
+
+.surfaceList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.surfaceButton {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  inline-size: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.surfaceButton:hover {
+  background: var(--color-surface-hover, rgba(128, 128, 128, 0.1));
+}
+
+.surfaceButton[aria-current="page"] {
+  background: var(--color-surface-selected, rgba(59, 130, 246, 0.14));
+  font-weight: 600;
+}
+
+.surfaceLabel {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scopePill {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--color-text-muted, #6b7280);
+  background: var(--color-surface-subtle, rgba(128, 128, 128, 0.12));
+}
+
+.railFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 10px;
+  border-block-start: 1px solid var(--color-border-subtle, rgba(128, 128, 128, 0.2));
+}
+
+.footerGroup {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.drawerPopup {
+  display: flex;
+  flex-direction: column;
+  inline-size: min(280px, 84vw);
+  block-size: 100%;
+  background: var(--color-surface-default, #ffffff);
+  color: var(--color-text-default, #111827);
+}
+
+.drawerTitle {
+  margin: 0;
+  padding: 12px 14px 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+.paneHost {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.settingsWrap,
+.unavailableWrap {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  padding: 20px 24px;
+}
+
+.surfaceBody {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  max-inline-size: 760px;
+}
+
+.surfaceHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.surfaceHeading {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.surfaceLead,
+.mutedNote {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-muted, #6b7280);
+}
+
+.launcherSection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.launcherBox {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border-subtle, rgba(128, 128, 128, 0.2));
+}
+
+.launcherLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-muted, #6b7280);
+}
+
+.targetSummary {
+  margin: 0;
+  font-size: 13px;
+}
+
+.paneActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.inspectorBody {
+  padding: 16px;
+}
+
+.inspectorHeading {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.inspectorList {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.inspectorList dt {
+  color: var(--color-text-muted, #6b7280);
+}
+
+.inspectorList dd {
+  margin: 0;
+  font-weight: 500;
+}

@@ -1,0 +1,40 @@
+{
+  "name": "@igouss/pi-roam-workspace",
+  "version": "0.1.0",
+  "description": "Standalone Pi Roam Workspace app composing AI sessions, files, Kanban, terminals, and drop-in surfaces over native Pi Roam primitives.",
+  "license": "MIT",
+  "type": "module",
+  "keywords": [
+    "pi-roam-plugin"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/igouss/pi-roam-workspace.git"
+  },
+  "exports": {
+    "./contract": "./contract.ts",
+    "./contract.web": "./contract.web.ts"
+  },
+  "engines": {
+    "node": ">=26.15.1"
+  },
+  "scripts": {
+    "format": "biome check --write .",
+    "lint": "biome check --error-on-warnings --diagnostic-level=info .",
+    "typecheck": "tsc --noEmit -p . && node -e 'const {execFileSync}=require(\"node:child_process\");const n=execFileSync(\"tsc\",[\"--listFilesOnly\",\"-p\",\".\"],{encoding:\"utf8\"}).split(/\\r?\\n/).filter(f=>f.startsWith(process.cwd()+\"/\")&&!f.includes(\"/node_modules/\")).length;if(n===0)throw new Error(\"tsc checked 0 project files\");'",
+    "check": "node scripts/check-architecture.mjs && npm run typecheck && biome check --error-on-warnings --diagnostic-level=info . && pi-roam plugin check .",
+    "test:server": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=60000 test/*.test.ts",
+    "test:page": "node --disable-warning=ExperimentalWarning test/run-page-tests.ts",
+    "test": "npm run test:server && npm run test:page"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@earendil-works/pi-roam": "^1.12.0",
+    "@testing-library/dom": "10.4.2",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-roam": "^1.12.0"
+  }
+}
