@@ -23,7 +23,7 @@ jobs:
           node scripts/check-hygiene.mjs
           node scripts/check-architecture.mjs
           node scripts/check-architecture.mjs --verify-fixtures
-      - name: Plugin checks & tests (active once Slice S0 adds package.json)
+      - name: Plugin checks & tests
         run: |
           if [ -f package.json ]; then
             npm ci --ignore-scripts

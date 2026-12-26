@@ -17,6 +17,8 @@ import { type PaneId, paneTree } from "@earendil-works/pi-roam/v1/web/layout";
 import {
   type SandboxLauncherProps,
   SandboxLauncherToken,
+  WorkspacePaneProviders,
+  WorkspaceStatusItems,
   WorkspaceSurfaces,
 } from "../contract.web.ts";
 import { WorkspaceApp } from "../plugin.ts";
@@ -28,6 +30,9 @@ const mockMessages = mockPlugin.messages({
     ideTitle: "Web IDE",
     ciTitle: "CI/CD",
     journalTitle: "Journal",
+    brokenSurfaceTitle: "Broken Surface",
+    brokenPaneTitle: "Broken Pane",
+    healthyTitle: "Healthy Surface",
   },
 });
 
@@ -53,6 +58,18 @@ function MockSandboxPicker({ onResolved }: SandboxLauncherProps) {
       </Button>
     </div>
   );
+}
+
+function ThrowingSurface(): never {
+  throw new Error("simulated surface render failure");
+}
+
+function ThrowingPane(): never {
+  throw new Error("simulated pane render failure");
+}
+
+function ThrowingWidget(): never {
+  throw new Error("simulated widget render failure");
 }
 
 const dropInFacet = defineFacet((_host, self) => {
@@ -92,6 +109,55 @@ const dropInFacet = defineFacet((_host, self) => {
       title: mockMessages.message("journalTitle"),
       icon: CalendarMonthIcon,
       component: () => <div data-mock-surface="journal">Global daily journal</div>,
+    },
+  ]);
+});
+
+const brokenPluginFacet = defineFacet((_host, self) => {
+  self.contribute(Translations, mockMessages.translations);
+  self.contribute(WorkspaceSurfaces, [
+    {
+      id: "igouss.broken.crash",
+      slug: "crash",
+      scope: "place",
+      section: "build",
+      order: 40,
+      title: mockMessages.message("brokenSurfaceTitle"),
+      icon: BuildIcon,
+      component: ThrowingSurface,
+    },
+    {
+      id: "igouss.broken.healthy",
+      slug: "healthy",
+      scope: "place",
+      section: "build",
+      order: 50,
+      title: mockMessages.message("healthyTitle"),
+      icon: CodeIcon,
+      badge: ThrowingWidget,
+      component: () => <div data-mock-surface="healthy">Healthy surface alive</div>,
+    },
+  ]);
+  self.contribute(WorkspacePaneProviders, [
+    {
+      id: "igouss.broken.pane",
+      title: mockMessages.message("brokenPaneTitle"),
+      icon: BuildIcon,
+      component: ThrowingPane,
+    },
+  ]);
+  self.contribute(WorkspaceStatusItems, [
+    {
+      id: "igouss.broken.footer-status",
+      order: 10,
+      placement: "rail-footer",
+      component: ThrowingWidget,
+    },
+    {
+      id: "igouss.broken.header-status",
+      order: 10,
+      placement: "header",
+      component: ThrowingWidget,
     },
   ]);
 });
@@ -233,6 +299,76 @@ it("mounts drop-in surfaces, replaced SandboxLauncherToken, and hides disabled p
   await page.screen.findByText(`IDE surface for ${page.team}`);
 
   assert.equal(page.errors.length, 0, `unexpected errors: ${JSON.stringify(page.errors)}`);
+});
+
+it("contains render throws from contributed surfaces, panes, badges, and status widgets", async () => {
+  const page = await componentPage({
+    as: "owner",
+    expectErrors: "fault containment test intentionally throws from mock plugin components",
+    address: (world) => `/w/${world.pi}/${world.team}?app=${WorkspaceApp}`,
+    facets: [{ name: "igouss.broken-ext", facet: brokenPluginFacet }],
+  });
+  page.render(<ShownPage />);
+
+  // Throwing badge and rail header/footer status widgets must not unmount the shell or rail.
+  await page.screen.findByText("AI Workspace");
+  assert.ok(
+    document.querySelector("[data-workspace-sidebar]") !== null,
+    "expected persistent rail to survive throwing badge and status widgets",
+  );
+
+  // Navigating to a throwing surface isolates the error and offers recovery back to AI.
+  const brokenSurfaceBtn = document.querySelector<HTMLButtonElement>(
+    '[data-workspace-surface-id="igouss.broken.crash"]',
+  );
+  assert.ok(brokenSurfaceBtn !== null, "expected broken surface rail button");
+  await page.user.click(brokenSurfaceBtn);
+
+  await page.screen.findByText("Surface failed to render: igouss.broken.crash");
+  assert.ok(
+    document.querySelector('[data-workspace-plugin-error="igouss.broken.crash"]') !== null,
+    "expected isolated surface error panel",
+  );
+  assert.ok(
+    document.querySelector("[data-workspace-sidebar]") !== null,
+    "expected persistent rail to stay mounted after surface crash",
+  );
+
+  const returnBtn = document.querySelector<HTMLButtonElement>(
+    '[data-workspace-plugin-dismiss="return"]',
+  );
+  assert.ok(returnBtn !== null, "expected Return to AI button on surface error panel");
+  await page.user.click(returnBtn);
+  await page.screen.findByText("AI Workspace");
+
+  // Opening a throwing dockable pane isolates the pane failure without unmounting AI or the rail.
+  const openBrokenPane = document.querySelector<HTMLButtonElement>(
+    '[data-workspace-open-pane="igouss.broken.pane"]',
+  );
+  assert.ok(openBrokenPane !== null, "expected button to open broken pane provider");
+  await page.user.click(openBrokenPane);
+
+  await page.screen.findByText("Pane failed to render: igouss.broken.pane");
+  assert.ok(
+    document.querySelector('[data-workspace-plugin-error="igouss.broken.pane"]') !== null,
+    "expected isolated pane error panel",
+  );
+  assert.ok(
+    document.querySelector("[data-workspace-sidebar]") !== null,
+    "expected persistent rail to stay mounted after pane crash",
+  );
+
+  const closeBtn = document.querySelector<HTMLButtonElement>(
+    '[data-workspace-plugin-dismiss="close"]',
+  );
+  assert.ok(closeBtn !== null, "expected Close pane button on pane error panel");
+  await page.user.click(closeBtn);
+  await page.screen.findByText("AI Workspace");
+  assert.equal(
+    document.querySelector('[data-workspace-plugin-error="igouss.broken.pane"]'),
+    null,
+    "expected closed broken pane to unmount cleanly",
+  );
 });
 
 it("uses a keepMounted drawer on narrow phone viewports without React errors", async () => {

@@ -8,7 +8,7 @@
 
 Keep each first-party component in its own GitHub repository under `igouss/`, and enforce a **strictly unidirectional dependency graph**:
 1. **`igouss.workspace` depends ONLY on `@earendil-works/pi-roam`** (zero runtime npm dependencies; stays compatible with `devbox.simplePiPlugins`). It **never** imports `igouss.gondolin`, `igouss.wayland-gui`, or any community plugin.
-2. **`igouss.workspace` exports a tiny, data-and-token-only public contract** (`package.json` `exports`: `"./contract": "./contract.ts"`, `"./contract.web": "./contract.web.ts"`—holding only schemas, Chord registries, component tokens such as `SandboxLauncherToken`, and `namedContext`s; never `own*.ts`, never React `createContext`, never concrete UI).
+2. **`igouss.workspace` exports a tiny, data-and-token-only public contract** holding only schemas, Chord registries, component tokens, and `namedContext`s—never private internals, raw React `createContext`, or concrete UI.
 3. **Downstream plugins contribute *inward*:**
    - `igouss.gondolin` registers `SandboxStartPicker` against `SandboxLauncherToken` (and/or Pi Roam's built-in `LocationPicker` token) via `componentOf(..., { replaces: true })`.
    - `igouss.wayland-gui`, `igouss.web-ide`, and `igouss.cicd` contribute surfaces/panes to `WorkspaceSurfaces` and `WorkspacePaneProviders`.

@@ -6,7 +6,7 @@
 
 ## Decision
 
-Adopt Pi Roam's flat root layout (`plugin.ts`, `contract.ts`, `contract.web.ts`, `own.ts`, `server.ts`, `web.tsx`, `test/*.test.ts(x)`) and isolate all pure synchronous domain/Decider logic inside `core/*.ts` with zero external imports (not even `import type` from `@earendil-works/*` or bare Node builtins). Mechanical enforcement lives in `scripts/check-architecture.mjs` and `devbox-nix/modules/pi-plugins/framework.nix`.
+Adopt Pi Roam's flat root layout and isolate all pure synchronous domain/Decider logic inside `core/` with zero host or external imports. Mechanical enforcement lives in `scripts/check-architecture.mjs` and `devbox-nix/modules/pi-plugins/framework.nix`.
 
 ## Revisit When
 

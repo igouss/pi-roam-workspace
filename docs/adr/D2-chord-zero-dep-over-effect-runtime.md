@@ -19,5 +19,5 @@ Use zero-dependency strict TypeScript + Chord inside Pi Roam plugin facets (`igo
 | :--- | :--- | :--- |
 | Dependency & packaging complexity | Zero runtime deps; works with `devbox.simplePiPlugins` | Dual DI containers (`Layer` inside `FacetHost`) + npm bundling per plugin |
 | Consistency with existing `igouss/pi-roam-*` plugins | 100% consistent | Introduces divergent plugin style |
-| Typed error handling & purity | Enforced via `Result<T, E>`, strict `tsc`, and `scripts/check-core-purity.mjs` | Native Effect error channel + `TestClock` |
+| Typed error handling & purity | Enforced via `Result<T, E>`, strict `tsc`, and `scripts/check-architecture.mjs` | Native Effect error channel + `TestClock` |
 | Hot-reload speed (`pi-roam apply`) | Instant native Node 26 TS loading | Heavier module graph per reload |

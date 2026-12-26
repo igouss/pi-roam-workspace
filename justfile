@@ -23,7 +23,7 @@ fix: fmt check
 check-list:
     @node scripts/check-architecture.mjs --list
 
-# Fast mechanical check: repo hygiene + architecture fitness suite + negative fixtures (+ npm run check once S0 lands)
+# Fast mechanical check: repo hygiene, architecture fitness suite, negative fixtures, and plugin checks
 check:
     node scripts/check-hygiene.mjs
     node scripts/check-architecture.mjs

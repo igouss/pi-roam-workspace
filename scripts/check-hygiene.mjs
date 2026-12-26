@@ -1,10 +1,6 @@
 #!/usr/bin/env node
 /**
- * Fast, zero-dependency mechanical hygiene verification for `igouss/pi-roam-workspace`.
- *
- * Runs on every pre-commit, pre-push, `just check`, and CI run — including before
- * Slice S0 introduces `package.json` — so formatting, syntax, JSON, and hook/CI
- * parity mistakes are caught locally before commit.
+ * Fast, zero-dependency repository hygiene checks for `igouss/pi-roam-workspace`.
  */
 
 import { execFileSync } from "node:child_process";

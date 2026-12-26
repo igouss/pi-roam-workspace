@@ -38,5 +38,11 @@ export const messages = workspacePlugin.messages({
     launcherReady: "Target selected",
     launcherFallbackHint: "Choose a machine and folder to launch your session.",
     settingsNoTarget: "Select a Pi Roam Place to inspect its settings.",
+    pluginErrorSurfaceTitle: "Surface failed to render",
+    pluginErrorPaneTitle: "Pane failed to render",
+    pluginErrorBody:
+      "This plugin encountered a render error. The workspace rail and other panes remain unaffected.",
+    retry: "Retry",
+    closePane: "Close pane",
   },
 });

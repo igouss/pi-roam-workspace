@@ -21,33 +21,25 @@ Defines the architectural intent, boundaries, and Pi Roam primitive mapping for 
 ```text
 ┌────────────────────────────────────────────────────────────────────┐
 │ Layer 4: External & Community Integrations (Zero Imports)          │
-│   <HostedView> (mitsuhiko.kanbanestrator) ·                        │
-│   SessionFrame + SessionParts (rcarmo.editor, rcarmo.webterm) ·    │
-│   pi.files / FileViewers · pi.terminals (KeptTerminals) ·          │
-│   pi.ssh · igouss.relay · igouss.rexweb                            │
+│   Composed via Pi Roam contracts (<HostedView>, SessionFrame,      │
+│   FileViewers, KeptTerminals, pi.ssh, sibling plugins)             │
 ├────────────────────────────────────────────────────────────────────┤
 │ Layer 3: Imperative Shell & Composition Root                       │
-│   server.ts (Chord server, Secrets, Store, OS/VM adapters)         │
-│   web.tsx   (Chord web, React + Elanor thin projections)           │
-│   own.ts / own.server.ts (private facet-shared internals)          │
+│   Thin Pi Roam server & web facets, React + Elanor projections     │
 ├────────────────────────────────────────────────────────────────────┤
 │ Layer 2: Public Contracts, Registries & Swappable Tokens           │
-│   contract.ts / contract.web.ts                                    │
-│   WorkspaceSurfaces · WorkspacePaneProviders ·                     │
-│   WorkspaceStatusItems · WorkspaceLauncherActions ·                │
-│   ComponentTokens (SandboxLauncher, WorkspaceShell, WorkspaceRail) │
+│   Zero-dep public contract exports (contract.ts, contract.web.ts)  │
 ├────────────────────────────────────────────────────────────────────┤
-│ Layer 1: Pure Synchronous Core (core/*.ts)                         │
-│   Hostless deterministic Deciders & resolvers (enforced by         │
-│   scripts/check-architecture.mjs)                                  │
+│ Layer 1: Pure Synchronous Core (core/)                             │
+│   Hostless deterministic Deciders & resolvers                      │
 └────────────────────────────────────────────────────────────────────┘
 ```
 
 ### Surface & Routing Boundaries
 
 - **Surface coexistence & disambiguation:** Multiple surfaces sharing a `capability` coexist in the rail under user preference; duplicate slugs are disambiguated deterministically with a typed warning rather than silently dropped by load order.
-- **URL piece routing (`~`-prefixed):** `~settings` keeps Settings inside the shell; `~<slug>[/<inner>]` forwards inner routes verbatim; unregistered slugs render a non-crashing `SurfaceUnavailable` panel; malformed pieces fall back safely to the default surface (`ai`).
-- **Multi-pane layout:** Delegated directly to Pi Roam's `PaneLayout` (`parsePaneTree` / `applyPaneEdit` / `usePageSlot`).
+- **URL piece routing (`~`-prefixed):** `~settings` keeps Settings inside the shell; `~<slug>[/<inner>]` forwards inner routes verbatim; unregistered slugs render a non-crashing unavailable panel; malformed pieces fall back safely to the default surface (`ai`).
+- **Multi-pane layout:** Delegated directly to Pi Roam's native `PaneLayout`.
 
 ---
 

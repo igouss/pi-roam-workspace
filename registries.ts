@@ -44,7 +44,7 @@ export function composePaneProviders(
       }
     }
   }
-  return [...byId.values()].map(({ entry }) => entry);
+  return [...byId.values()].map(({ entry }) => entry).sort((a, b) => a.id.localeCompare(b.id));
 }
 
 /** Deduplicate status items by namespaced `id` and sort deterministically by `(order, id)`. */

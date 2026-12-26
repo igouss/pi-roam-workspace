@@ -13,10 +13,38 @@ import {
 import {
   formatWorkspacePiece,
   parseWorkspacePiece,
+  parseWorkspaceSegments,
   WORKSPACE_DEFAULT_ROUTE,
   WORKSPACE_SETTINGS_ROUTE,
   type WorkspaceRoute,
 } from "../core/workspace-route.ts";
+import { composeLauncherActions, composePaneProviders, composeStatusItems } from "../registries.ts";
+
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === "object") {
+    Object.freeze(value);
+    for (const entry of Object.values(value as Record<string, unknown>)) {
+      deepFreeze(entry);
+    }
+  }
+  return value;
+}
+
+function deterministicShuffle<T>(items: readonly T[], seed: number): T[] {
+  const copy = [...items];
+  let state = seed >>> 0;
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    const j = state % (i + 1);
+    const temp = copy[i];
+    const swap = copy[j];
+    if (temp !== undefined && swap !== undefined) {
+      copy[i] = swap;
+      copy[j] = temp;
+    }
+  }
+  return copy;
+}
 
 describe("core/workspace-route", () => {
   it("parses default, settings, and surface routes with inner segments", () => {
@@ -75,9 +103,14 @@ describe("core/workspace-route", () => {
     }
 
     for (const route of routes) {
-      const formatted = formatWorkspacePiece(route);
+      const frozenRoute = deepFreeze(route);
+      const formatted = formatWorkspacePiece(frozenRoute);
       const reparsed = parseWorkspacePiece(formatted);
-      assert.deepEqual(reparsed, route, `round-trip failed for "${formatted}"`);
+      assert.deepEqual(reparsed, frozenRoute, `round-trip failed for "${formatted}"`);
+      if (formatted.length > 0) {
+        const frozenSegments = deepFreeze(formatted.split("/"));
+        assert.deepEqual(parseWorkspaceSegments(frozenSegments), frozenRoute);
+      }
     }
   });
 });
@@ -146,6 +179,12 @@ describe("core/surface-registry", () => {
     assert.ok(resolved.bySlug.has("ide"));
     assert.equal(resolved.byCapability.get("code")?.length, 2);
     assert.equal(resolved.preferredByCapability.get("code")?.surface.id, "igouss.web-ide.ide");
+
+    // When preferred capability provider is disabled/absent, fall back to the highest-priority surface.
+    const fallback = resolveSurfaces(registered, {
+      preferredSurfaceByCapability: { code: "igouss.disabled.ide" },
+    });
+    assert.equal(fallback.preferredByCapability.get("code")?.surface.id, "igouss.workspace.code");
   });
 
   it("deterministically disambiguates duplicate slugs without silently dropping plugins", () => {
@@ -215,5 +254,232 @@ describe("core/surface-registry", () => {
     assert.equal(resolved.byId.size, resolved.ordered.length);
     assert.equal(resolved.bySlug.size, resolved.ordered.length);
     assert.ok(resolved.warnings.length >= 7);
+  });
+
+  it("is permutation-invariant and never mutates deep-frozen inputs", () => {
+    const base: readonly SurfaceDescriptor[] = deepFreeze([
+      {
+        id: "igouss.workspace.ai",
+        slug: "ai",
+        capability: "ai",
+        section: "work",
+        scope: "place",
+        order: 10,
+      },
+      {
+        id: "igouss.workspace.code",
+        slug: "code",
+        capability: "code",
+        section: "build",
+        scope: "place",
+        order: 10,
+      },
+      {
+        id: "acme.editor.code",
+        slug: "code",
+        capability: "code",
+        section: "build",
+        scope: "place",
+        order: 20,
+      },
+      {
+        id: "acme.editor.code-2",
+        slug: "acme-editor-code",
+        capability: "code",
+        section: "build",
+        scope: "place",
+        order: 30,
+      },
+      {
+        id: "igouss.wayland-gui.gui",
+        slug: "gui",
+        capability: "gui",
+        section: "infra",
+        scope: "global",
+        order: 20,
+      },
+      { id: "bare", slug: "bare", section: "work", scope: "place", order: 1 },
+      { id: "igouss.bad.settings", slug: "settings", section: "work", scope: "place", order: 5 },
+    ]);
+    const preferences = deepFreeze({
+      preferredSurfaceByCapability: { code: "acme.editor.code" },
+    });
+
+    const baseline = resolveSurfaces(base, preferences);
+    const baselineSnapshot = {
+      ordered: baseline.ordered.map((i) => ({
+        id: i.surface.id,
+        slug: i.slug,
+        d: i.disambiguated,
+      })),
+      slugs: [...baseline.bySlug.keys()],
+      preferred: [...baseline.preferredByCapability.entries()].map(([cap, item]) => [
+        cap,
+        item.surface.id,
+      ]),
+      warnings: baseline.warnings,
+    };
+
+    const permutations = [
+      [...base].reverse(),
+      deterministicShuffle(base, 1),
+      deterministicShuffle(base, 42),
+      deterministicShuffle(base, 999),
+      deterministicShuffle(base, 1337),
+    ];
+
+    for (const perm of permutations) {
+      const next = resolveSurfaces(deepFreeze(perm), preferences);
+      const snapshot = {
+        ordered: next.ordered.map((i) => ({ id: i.surface.id, slug: i.slug, d: i.disambiguated })),
+        slugs: [...next.bySlug.keys()],
+        preferred: [...next.preferredByCapability.entries()].map(([cap, item]) => [
+          cap,
+          item.surface.id,
+        ]),
+        warnings: next.warnings,
+      };
+      assert.deepEqual(snapshot, baselineSnapshot);
+    }
+  });
+});
+
+describe("registries permutation invariance", () => {
+  it("composes pane providers, status items, and launcher actions identically regardless of plugin load order", () => {
+    const stubIcon = () => null;
+    const stubPaneComponent = () => null;
+    const stubStatusComponent = () => null;
+    const stubTitle = { key: "k", plugin: "igouss.test" } as unknown as Parameters<
+      typeof composePaneProviders
+    >[0][number]["value"][number]["title"];
+    const noopCtx = { report: () => undefined } as unknown as Parameters<
+      typeof composePaneProviders
+    >[1];
+
+    const paneTable = [
+      {
+        plugin: "igouss.z",
+        version: 1,
+        value: [
+          {
+            id: "igouss.z.pane",
+            title: stubTitle,
+            icon: stubIcon,
+            component: stubPaneComponent,
+          },
+        ],
+      },
+      {
+        plugin: "igouss.a",
+        version: 1,
+        value: [
+          {
+            id: "igouss.a.pane",
+            title: stubTitle,
+            icon: stubIcon,
+            component: stubPaneComponent,
+          },
+        ],
+      },
+      {
+        plugin: "igouss.m",
+        version: 1,
+        value: [
+          {
+            id: "igouss.m.pane",
+            title: stubTitle,
+            icon: stubIcon,
+            component: stubPaneComponent,
+          },
+        ],
+      },
+    ];
+
+    const statusTable = [
+      {
+        plugin: "igouss.z",
+        version: 1,
+        value: [
+          {
+            id: "igouss.z.status",
+            order: 10,
+            placement: "rail-footer" as const,
+            component: stubStatusComponent,
+          },
+        ],
+      },
+      {
+        plugin: "igouss.a",
+        version: 1,
+        value: [
+          {
+            id: "igouss.a.status",
+            order: 10,
+            placement: "rail-footer" as const,
+            component: stubStatusComponent,
+          },
+        ],
+      },
+      {
+        plugin: "igouss.b",
+        version: 1,
+        value: [
+          {
+            id: "igouss.b.status",
+            order: 5,
+            placement: "header" as const,
+            component: stubStatusComponent,
+          },
+        ],
+      },
+    ];
+
+    const actionTable = [
+      {
+        plugin: "igouss.z",
+        version: 1,
+        value: [
+          {
+            id: "igouss.z.run",
+            group: "build" as const,
+            title: stubTitle,
+            icon: stubIcon,
+            run: () => undefined,
+          },
+        ],
+      },
+      {
+        plugin: "igouss.a",
+        version: 1,
+        value: [
+          {
+            id: "igouss.a.run",
+            group: "work" as const,
+            title: stubTitle,
+            icon: stubIcon,
+            run: () => undefined,
+          },
+        ],
+      },
+    ];
+
+    const expectedPanes = composePaneProviders(paneTable, noopCtx).map((p) => p.id);
+    const expectedStatus = composeStatusItems(statusTable, noopCtx).map((s) => s.id);
+    const expectedActions = composeLauncherActions(actionTable, noopCtx).map((a) => a.id);
+
+    for (const seed of [1, 7, 42, 99]) {
+      assert.deepEqual(
+        composePaneProviders(deterministicShuffle(paneTable, seed), noopCtx).map((p) => p.id),
+        expectedPanes,
+      );
+      assert.deepEqual(
+        composeStatusItems(deterministicShuffle(statusTable, seed), noopCtx).map((s) => s.id),
+        expectedStatus,
+      );
+      assert.deepEqual(
+        composeLauncherActions(deterministicShuffle(actionTable, seed), noopCtx).map((a) => a.id),
+        expectedActions,
+      );
+    }
   });
 });

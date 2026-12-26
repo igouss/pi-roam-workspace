@@ -1,20 +1,8 @@
 #!/usr/bin/env node
 /**
- * Mechanical Architecture Fitness Suite for `igouss/pi-roam-workspace`.
- *
- * Enforces 12 architectural laws across 4 domains:
- * - Core Purity (`ARCH-CORE-01`..`05`): 100% hostless, synchronous, escape-free `core/`
- * - Plugin Boundaries (`ARCH-BOUNDARY-01`..`04`): unidirectional deps, Pi Roam contract hygiene,
- *   Elanor compound tags, manifest/tsconfig invariants
- * - Test Traceability (`ARCH-TEST-01`): every test file traces to real `spec/README.md` IDs
- * - Doc & ADR Governance (`ARCH-DOC-01`..`02`): ADR structure, no Accepted ADRs with `[verify]`,
- *   spec/ADR cross-reference integrity
- *
- * Usage:
- *   node scripts/check-architecture.mjs                 # Run all fitness checks on repo
- *   node scripts/check-architecture.mjs --list          # Print all enforced fitness rules
- *   node scripts/check-architecture.mjs --verify-fixtures # Prove every rule catches its negative fixture
- *   node scripts/check-architecture.mjs --root <dir>    # Run all fitness checks against target dir
+ * Mechanical architecture fitness suite for `igouss/pi-roam-workspace` (`D10`: `FITNESS_RULES` below
+ * is the single source of truth; run `--list` to inspect active rules and `--verify-fixtures` to
+ * prove every rule catches its negative fixture).
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -79,6 +67,11 @@ export const FITNESS_RULES = [
     description: "Zero type-escape hatches in core/ (@ts-ignore, @ts-nocheck, @ts-expect-error, explicit any)",
   },
   {
+    id: "ARCH-CORE-06",
+    scope: "core/**/*.ts",
+    description: "Zero module-level mutable state in core/ (no top-level let/var or mutable new Map/Set)",
+  },
+  {
     id: "ARCH-BOUNDARY-01",
     scope: "*.ts, *.tsx, core/**/*.ts",
     description: "Unidirectional isolation: never import sibling/community plugins or paths escaping repo root",
@@ -97,6 +90,11 @@ export const FITNESS_RULES = [
     id: "ARCH-BOUNDARY-04",
     scope: "plugin.json, package.json, tsconfig.json",
     description: "Pi Roam manifest, zero-dep shell, public contract exports, and tsconfig core/ inclusion invariants",
+  },
+  {
+    id: "ARCH-STATE-01",
+    scope: "*.ts, *.tsx, core/**/*.ts",
+    description: "Persisted UI state uses versioned Pi Roam pageSlot/Things/Store (no raw browser storage; stored pageSlots declare integer version and schema/parse)",
   },
   {
     id: "ARCH-TEST-01",
@@ -148,6 +146,157 @@ function stripComments(source) {
   return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
 }
 
+const REGEX_PREV_KEYWORDS = new Set([
+  "return",
+  "throw",
+  "case",
+  "in",
+  "of",
+  "typeof",
+  "void",
+  "delete",
+  "await",
+  "yield",
+  "new",
+]);
+
+function isRegexContext(out) {
+  let j = out.length - 1;
+  while (j >= 0 && /\s/.test(out[j])) {
+    j -= 1;
+  }
+  if (j < 0) return true;
+  const prev = out[j];
+  if ("=([{,;:.!?&|~^+-*%<>\n".includes(prev)) return true;
+  if (/[A-Za-z0-9_$]/.test(prev)) {
+    let start = j;
+    while (start > 0 && /[A-Za-z0-9_$]/.test(out[start - 1])) {
+      start -= 1;
+    }
+    return REGEX_PREV_KEYWORDS.has(out.slice(start, j + 1));
+  }
+  return false;
+}
+
+function stripStringsAndComments(source) {
+  let out = "";
+  let i = 0;
+  while (i < source.length) {
+    const ch = source[i];
+    const next = source[i + 1];
+    if (ch === "/" && next === "/") {
+      while (i < source.length && source[i] !== "\n") {
+        i += 1;
+      }
+      continue;
+    }
+    if (ch === "/" && next === "*") {
+      i += 2;
+      while (i < source.length && !(source[i] === "*" && source[i + 1] === "/")) {
+        if (source[i] === "\n") out += "\n";
+        i += 1;
+      }
+      i += 2;
+      continue;
+    }
+    if (ch === "/" && isRegexContext(out)) {
+      out += " ";
+      i += 1;
+      let inClass = false;
+      while (i < source.length && source[i] !== "\n") {
+        if (source[i] === "\\") {
+          i += 2;
+          continue;
+        }
+        if (source[i] === "[") {
+          inClass = true;
+        } else if (source[i] === "]") {
+          inClass = false;
+        } else if (source[i] === "/" && !inClass) {
+          i += 1;
+          while (i < source.length && /[a-z]/i.test(source[i])) {
+            i += 1;
+          }
+          break;
+        }
+        i += 1;
+      }
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === "`") {
+      const quote = ch;
+      out += " ";
+      i += 1;
+      while (i < source.length) {
+        if (source[i] === "\\") {
+          i += 2;
+          continue;
+        }
+        if (source[i] === quote) {
+          i += 1;
+          break;
+        }
+        if (source[i] === "\n") {
+          out += "\n";
+          if (quote !== "`") {
+            i += 1;
+            break;
+          }
+        }
+        i += 1;
+      }
+      continue;
+    }
+    out += ch;
+    i += 1;
+  }
+  return out;
+}
+
+function extractTopLevelCode(cleaned) {
+  let out = "";
+  let braceDepth = 0;
+  let parenDepth = 0;
+  for (let i = 0; i < cleaned.length; i += 1) {
+    const ch = cleaned[i];
+    if (ch === "{") {
+      braceDepth += 1;
+      out += " ";
+    } else if (ch === "}") {
+      braceDepth = Math.max(0, braceDepth - 1);
+      out += " ";
+    } else if (ch === "(") {
+      parenDepth += 1;
+      out += " ";
+    } else if (ch === ")") {
+      parenDepth = Math.max(0, parenDepth - 1);
+      out += " ";
+    } else if (braceDepth === 0 && parenDepth === 0) {
+      out += ch;
+    } else if (ch === "\n") {
+      out += "\n";
+    } else {
+      out += " ";
+    }
+  }
+  return out;
+}
+
+function extractBalancedBlock(text, openIndex, openChar, closeChar) {
+  if (text[openIndex] !== openChar) return null;
+  let depth = 0;
+  for (let i = openIndex; i < text.length; i += 1) {
+    if (text[i] === openChar) depth += 1;
+    else if (text[i] === closeChar) {
+      depth -= 1;
+      if (depth === 0) {
+        return text.slice(openIndex + 1, i);
+      }
+    }
+  }
+  return null;
+}
+
 function extractModuleSpecifiers(code) {
   const specs = [];
   const patterns = [
@@ -191,6 +340,8 @@ function checkCoreFiles(rootDir, violations) {
     const rel = relative(rootDir, filePath).split("\\").join("/");
     const raw = readFileSync(filePath, "utf8");
     const code = stripComments(raw);
+    const cleaned = stripStringsAndComments(raw);
+    const topLevel = extractTopLevelCode(cleaned);
     const specs = extractModuleSpecifiers(code);
 
     for (const spec of specs) {
@@ -255,6 +406,31 @@ function checkCoreFiles(rootDir, violations) {
         reason: "core/ contains @ts-* suppression or explicit any",
         fix: "Model the invariant with strict discriminated unions or unknown + narrowing instead of type escapes.",
       });
+    }
+
+    if (/(?:^|[;\n])\s*(?:export\s+)?(?:let|var)\s+[A-Za-z_$]/.test(topLevel)) {
+      violations.push({
+        rule: "ARCH-CORE-06",
+        file: rel,
+        reason: "core/ declares module-level mutable variable (let/var)",
+        fix: "Keep core/ stateless across calls; pass state explicitly as function arguments instead of module-level variables.",
+      });
+    } else {
+      const mutableCollectionRe =
+        /(?:^|[;\n])\s*(?:export\s+)?const\s+([A-Za-z_$][\w$]*)([^=\n]*)=\s*new\s+(Map|Set)\b/g;
+      for (const match of topLevel.matchAll(mutableCollectionRe)) {
+        const [, name, annotation, kind] = match;
+        const requiredType = kind === "Map" ? "ReadonlyMap" : "ReadonlySet";
+        if (!annotation.includes(requiredType)) {
+          violations.push({
+            rule: "ARCH-CORE-06",
+            file: rel,
+            reason: `core/ declares module-level mutable ${kind} "${name}" without ${requiredType} annotation`,
+            fix: `Annotate read-only lookup collections as ${requiredType}<...> or create mutable collections inside pure functions.`,
+          });
+          break;
+        }
+      }
     }
   }
   return coreFiles.length;
@@ -645,10 +821,64 @@ function checkDocsAndAdrs(rootDir, specInfo, violations) {
   }
 }
 
+function checkStateDiscipline(rootDir, violations) {
+  const rootCodeFiles = listRootFiles(rootDir, (n) => n.endsWith(".ts") || n.endsWith(".tsx"));
+  const coreFiles = walkFiles(join(rootDir, "core"), (p) => p.endsWith(".ts"));
+  const allPluginCode = [...rootCodeFiles, ...coreFiles];
+
+  for (const filePath of allPluginCode) {
+    const rel = relative(rootDir, filePath).split("\\").join("/");
+    const raw = readFileSync(filePath, "utf8");
+    const cleaned = stripStringsAndComments(raw);
+
+    const rawStorageMatch = cleaned.match(/\b(localStorage|sessionStorage|indexedDB)\b/);
+    if (rawStorageMatch) {
+      violations.push({
+        rule: "ARCH-STATE-01",
+        file: rel,
+        reason: `uses raw browser storage ("${rawStorageMatch[1]}") instead of Pi Roam pageSlot/Store`,
+        fix: "Persist UI state via plugin.pageSlot(..., { stored: { version: 1, parse | schema } }) or Pi Roam Things/Store (D4).",
+      });
+    }
+
+    const pageSlotRe = /\.pageSlot(?:\s*<[^>]*>)?\s*\(/g;
+    for (const match of cleaned.matchAll(pageSlotRe)) {
+      const openParen = match.index + match[0].length - 1;
+      const argsBody = extractBalancedBlock(cleaned, openParen, "(", ")");
+      if (argsBody === null) continue;
+
+      const storedMatch = argsBody.match(/\bstored\s*:\s*\{/);
+      if (!storedMatch || storedMatch.index === undefined) continue;
+
+      const openBrace = storedMatch.index + storedMatch[0].length - 1;
+      const storedBody = extractBalancedBlock(argsBody, openBrace, "{", "}");
+      if (storedBody === null) continue;
+
+      const hasVersion = /\bversion\s*:\s*[1-9]\d*\b/.test(storedBody);
+      const hasValidator = /\b(?:schema|parse)\s*:/.test(storedBody);
+      if (!hasVersion || !hasValidator) {
+        const missing = [
+          !hasVersion ? "positive integer `version`" : null,
+          !hasValidator ? "`schema` or `parse` validator" : null,
+        ]
+          .filter(Boolean)
+          .join(" and ");
+        violations.push({
+          rule: "ARCH-STATE-01",
+          file: rel,
+          reason: `stored pageSlot is missing ${missing}`,
+          fix: "Declare `stored: { version: 1, schema: ... }` or `stored: { version: 1, parse: ... }` on every persisted pageSlot.",
+        });
+      }
+    }
+  }
+}
+
 export function runArchitectureChecks(rootDir) {
   const violations = [];
   const coreFileCount = checkCoreFiles(rootDir, violations);
   checkBoundaries(rootDir, violations);
+  checkStateDiscipline(rootDir, violations);
   const specInfo = parseSpecDefinitions(rootDir);
   checkTestTraceability(rootDir, specInfo, violations);
   checkDocsAndAdrs(rootDir, specInfo, violations);

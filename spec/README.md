@@ -11,10 +11,10 @@ Tier: 0 → 1 · Language(s): TypeScript (Pi Roam Chord plugin; future out-of-pr
 - **Problem:** Daily engineering work spans AI sessions in isolated sandboxes, code editing, Kanban task orchestration, daily work notes, multi-host VM/SSH shells, and native Linux Wayland GUI apps (such as Antigravity). Switching between disconnected apps and manually provisioning/cloning Gondolin VMs before starting an AI chat adds friction and breaks flow.
 - **Success:** Opening **any** standard Pi Roam Place in the standalone `WorkspaceApp` (`igouss.workspace.app`, via `Opens with`, Home tile, or App Switcher) presents a persistent rail over Pi Roam's native `PaneLayout` and `SessionFrame`—composing AI in Gondolin sandboxes (inline Existing/New/Fork selection), `pi.files` + `rcarmo.editor`, `mitsuhiko.kanbanestrator`, multi-host `pi.terminals` (`KeptTerminals`) / `igouss.rexweb` / SSH, and `igouss.wayland-gui`—while allowing new surfaces (e.g., Journal, Web IDE, CI/CD) to drop in with zero edits to `igouss.workspace`.
 - **Terms:**
-  - `WorkspaceApp`: Standalone Pi Roam `appView` (`igouss.workspace.app`, `extendIntoTitleBar: true`) operating on any standard Pi Roam Place (`root` / `focus`), drawing a persistent rail, active surface, and Pi Roam's native `PaneLayout` splits/tabs.
-  - `Surface`: One top-level area registered in `WorkspaceSurfaces` (`id: "<plugin>.<short>"`, `slug`, `scope: "place" | "global"`, optional `capability`, `section`, `order`, `title`, `icon`, `component`, optional `route`, `badge`).
-  - `PaneProvider`: One dockable pane registered in `WorkspacePaneProviders` (`id: "<plugin>.<short>"`) rendered inside Pi Roam's `PaneLayout`.
-  - `SandboxLauncherToken`: Public Chord `ComponentToken` exported by `igouss.workspace`'s `contract.web.ts` and implemented inward by `igouss.gondolin` (`SandboxStartPicker`) via `componentOf(..., { replaces: true })`.
+  - `WorkspaceApp`: Standalone Pi Roam `appView` operating on any standard Pi Roam Place, drawing a persistent rail, active surface, and Pi Roam's native `PaneLayout` splits/tabs.
+  - `Surface`: One top-level area contributed to `WorkspaceSurfaces` (concrete shape in `contract.web.ts`).
+  - `PaneProvider`: One dockable pane contributed to `WorkspacePaneProviders` and rendered inside Pi Roam's `PaneLayout`.
+  - `SandboxLauncherToken`: Public component token exported by `contract.web.ts` and replaced inward by `igouss.gondolin` (`SandboxStartPicker`).
   - `LaunchTarget`: Discriminated union selecting where a new AI session runs: `ExistingSandbox | NewSandbox | ForkSandbox`.
   - `SandboxForkRequest`: `Sandbox.fork` server RPC cloning an existing `igouss.gondolin.sandbox` (from stopped current disk, explicit stop-and-checkpoint of running VM, or named checkpoint) into a new sandbox thing with copied settings and policy-checked server-side vault secret cloning.
   - `GuiSession`: Managed headless Wayland + `wayvnc` display session on a Linux host streaming Wayland/XWayland apps over an owner-authenticated Pi Roam WebSocket proxy to a `0o700` Unix domain socket.
@@ -27,22 +27,15 @@ Tier: 0 → 1 · Language(s): TypeScript (Pi Roam Chord plugin; future out-of-pr
 
 | Context | Repository | Owns | Dependency Direction |
 | :--- | :--- | :--- | :--- |
-| **Workspace Shell** | `igouss/pi-roam-workspace` | `WorkspaceApp`, `WorkspaceSurfaces` resolver, `WorkspaceRoute`, `PaneLayout` host, built-in surface adapters (`ai`, `code`, `kanban`, `journal`, `terminals`), public zero-dep contract exports (`contract.ts`, `contract.web.ts`) | Depends **only** on `@earendil-works/pi-roam` (zero runtime npm deps; zero imports of `igouss.gondolin`, `igouss.wayland-gui`, or any community plugin). Composes community plugins strictly via `<HostedView>`, `SessionFrame`, `pi.files`/`FileViewers`, and `pi.terminals`. |
+| **Workspace Shell** | `igouss/pi-roam-workspace` | `WorkspaceApp`, surface resolution, URL routing, `PaneLayout` host, built-in surface adapters (`ai`, `code`, `kanban`, `journal`, `terminals`), zero-dep public contract exports | Depends **only** on `@earendil-works/pi-roam` (zero runtime npm deps; zero imports of `igouss.gondolin`, `igouss.wayland-gui`, or any community plugin). Composes community plugins strictly via `<HostedView>`, `SessionFrame`, `pi.files`/`FileViewers`, and `pi.terminals`. |
 | **Sandbox Lifecycle** | `igouss/pi-roam-gondolin` | `Sandbox.fork`, disk cloning (`DiskCloner`), server-side secret cloning (`SecretCloner`), `SandboxStartPicker` contributed inward to `SandboxLauncherToken` / `LocationPicker` | Depends on `@earendil-works/gondolin`, `@earendil-works/pi-roam`, and `@igouss/pi-roam-workspace/contract.web` (token only). |
 | **Wayland GUI Streaming** | `igouss/pi-roam-wayland-gui` | `GuiSession` lifecycle (`core/gui-session.ts`), `WaylandCompositorPort`, `GuiStreamPort` + `GuiCanvasToken`, owner-only WS proxy (`0o700` Unix socket), `gui` surface contribution | Depends on `@earendil-works/pi-roam`, Wayland runtime binaries, and `@igouss/pi-roam-workspace/contract.web` (registries only). |
 | **Packaging & Assembly** | `igouss/devbox-nix` | Flake inputs, Nix packaging of community & first-party plugins, cross-repo contract staging, `framework.nix` eval/core checks + `pi-plugins-live-smoke` | Pins and assembles all repos declaratively. |
 
-### 2.2 Pure Core Deciders & Resolvers (`core/*.ts`)
+### 2.2 Pure Core Deciders & Resolvers (`core/`)
 
-1. **Surface Registry Resolver (`core/surface-registry.ts`)**
-   - Pure query/resolution: `resolveSurfaces(registered: readonly SurfaceDescriptor[], preferences: SurfacePreferences) -> ResolvedSurfaces { ordered, byId, bySlug, preferredByCapability, warnings }`.
-   - Enforces namespaced `<plugin>.<short>` IDs, valid non-reserved URL slugs, deterministic duplicate-slug disambiguation (never silently dropping a plugin), `place` vs. `global` scope metadata, and capability coexistence with user-selected defaults.
-2. **Workspace Route Parser & Formatter (`core/workspace-route.ts`)**
-   - `parseWorkspacePiece(piece: string) -> WorkspaceRoute | undefined` (strict trust boundary).
-   - `formatWorkspacePiece(route: WorkspaceRoute) -> string`.
-   - Multi-pane layout state delegates directly to Pi Roam's `PaneLayout` (`parsePaneTree` / `applyPaneEdit` / `usePageSlot`), eliminating a duplicate custom split Decider.
-3. **Sandbox Fork Planner (`pi-roam-gondolin/core/fork-plan.ts`)** — detailed in [`spec/sandbox-fork-launcher.md`](sandbox-fork-launcher.md).
-4. **Wayland GUI Session Decider (`pi-roam-wayland-gui/core/gui-session.ts`)** — detailed in [`spec/wayland-gui.md`](wayland-gui.md).
+- **Implemented in `pi-roam-workspace/core/`:** surface registry resolution and URL piece routing (code is the source of truth; multi-pane layout delegates to Pi Roam's `PaneLayout`).
+- **Planned in sibling repos:** Sandbox Fork Planner (`pi-roam-gondolin/core/fork-plan.ts`, [`spec/sandbox-fork-launcher.md`](sandbox-fork-launcher.md)) and Wayland GUI Session Decider (`pi-roam-wayland-gui/core/gui-session.ts`, [`spec/wayland-gui.md`](wayland-gui.md)).
 
 ### 2.3 Outbound Ports & Failure Classes
 
@@ -122,16 +115,16 @@ Tier: 0 → 1 · Language(s): TypeScript (Pi Roam Chord plugin; future out-of-pr
 
 ## 4. Invariants & Properties
 
-- **`INV-WSP-1`**: `core/**/*.ts` contains zero imports of `node:*`, bare Node builtins, `react`, or `@earendil-works/*` (runtime or type), zero `async`/`Promise`, zero ambient host globals, and zero `@ts-ignore`/`any` escapes. (Enforced by `scripts/check-architecture.mjs`.)
+- **`INV-WSP-1`**: `core/` remains pure, hostless, synchronous, stateless, and free of type escapes (enforced by `scripts/check-architecture.mjs`).
 - **`INV-WSP-2`**: Every `WorkspaceRoute` returned by `parseWorkspacePiece` round-trips cleanly through `formatWorkspacePiece`.
-- **`INV-WSP-3`**: `igouss.workspace` never imports sibling or community plugin internals, and uninstalling or disabling any optional/community plugin never throws an unhandled render error in `WorkspaceApp`. (Import boundary enforced by `scripts/check-architecture.mjs`.)
+- **`INV-WSP-3`**: `igouss.workspace` never imports sibling or community plugin internals, and disabling or throwing inside any contributed plugin never crashes `WorkspaceApp`.
 - **`INV-FORK-1`**: `Sandbox.fork` never mutates the source sandbox's disk, settings, or vault tokens, never silently stops a running VM without explicit `allowStopRunning: true`, and never returns raw secret values in any RPC reply or browser state.
 - **`INV-FORK-2`**: Agent-initiated `Sandbox.fork` with `copySecrets: true` cannot widen egress/mount policy (`allowedHosts`, `allowedInternalHosts`, `tcpMaps`, `sshEgress`, `mounts`), preventing secret exfiltration via fork-and-widen.
 - **`INV-GUI-1`**: Every HTTP/WebSocket route in `igouss.wayland-gui` connects to `wayvnc` strictly over a `0o700` Unix domain socket (never an open TCP port), rejects non-owner principals with `403`, and restricts agent `launch` calls to pinned preset IDs only.
 - **Properties:**
   - **`P1`** (`round-trip`, covers `WSP-005, INV-WSP-2`): `parseWorkspacePiece(formatWorkspacePiece(r))` deep-equals `r` for all valid `WorkspaceRoute` values.
-  - **`P2`** (`invariant`, covers `WSP-002, WSP-003, WSP-080`): `resolveSurfaces` always produces unique namespaced IDs and unique URL slugs, preserves coexisting capabilities under user preference, and never throws on duplicate/malformed registrations.
-  - **`P3`** (`invariant`, covers `WSP-004, WSP-007, INV-WSP-3`): Disabling any subset of optional surfaces/panes never throws during `WorkspaceApp` render and leaves all remaining panes usable.
+  - **`P2`** (`invariant`, covers `WSP-002, WSP-003, WSP-080`): `resolveSurfaces` produces unique namespaced IDs and slugs independent of plugin load order, preserves coexisting capabilities under user preference, and never throws or mutates inputs.
+  - **`P3`** (`invariant`, covers `WSP-004, WSP-007, INV-WSP-3`): Disabling or throwing inside any contributed surface, pane, badge, or status widget never crashes `WorkspaceApp` and leaves the rail and remaining panes usable.
   - **`P4`** (`invariant`, covers `WSP-023, WSP-024, INV-FORK-1, INV-FORK-2`): Failed or rejected `Sandbox.fork` leaves zero orphaned disk folders, vault tokens, or half-baked `Sandbox` things, and never violates agent secret-inheritance policy.
   - **`P5`** (`invariant`, covers `WSP-061, WSP-062, INV-GUI-1`): `GuiSession.decide` stays transport-agnostic, enforces valid phase transitions, clamps dimensions to even integers in `[320, 3840] × [240, 2160]`, and never permits arbitrary agent shell commands.
 
@@ -141,10 +134,10 @@ Tier: 0 → 1 · Language(s): TypeScript (Pi Roam Chord plugin; future out-of-pr
 
 | Slice | Phase | Repo | Goal | Covers | Verification | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **`S0`** | `PH0` | `pi-roam-workspace` | Zero-dep public contract scaffold (`plugin.json`, `package.json` with `./contract` & `./contract.web`, `tsconfig.json`, `plugin.ts`, `contract.ts`, `contract.web.ts` with `WorkspaceSurfaces`, `WorkspacePaneProviders`, `WorkspaceStatusItems`, `WorkspaceLauncherActions`, and `SandboxLauncherToken`) so `S2` has a stable contract target | `WSP-002, WSP-003, WSP-020, WSP-080, INV-WSP-1, INV-WSP-3` | `just check` (`check-architecture`, `tsc`, `biome`, `pi-roam plugin check`) | `done` |
+| **`S0`** | `PH0` | `pi-roam-workspace` | Zero-dep public contract scaffold giving downstream plugins a stable contract target | `WSP-002, WSP-003, WSP-020, WSP-080, INV-WSP-1, INV-WSP-3` | `just check` | `done` |
 | **`S1`** | `PH1` | `pi-roam-gondolin` | Pure `core/fork-plan.ts` + `Sandbox.fork` server RPC, safe live-VM confirmation, disk staging + CoW clone, policy-checked secret cloning, offline twin tests | `WSP-023, WSP-024, INV-FORK-1, INV-FORK-2, P4` | `npm run check && npm run test:server` | `planned` |
 | **`S2`** | `PH1` | `pi-roam-gondolin` | `SandboxStartPicker` UI (Existing / New / Fork + checkpoint selector + running-VM warning) contributed via `SandboxLauncherToken` / `LocationPicker` + Chromium `test:page` | `WSP-020, WSP-021, WSP-022, WSP-023` | `npm run check && npm test` | `planned` |
-| **`S3`** | `PH2` | `pi-roam-workspace` | Full `WorkspaceApp` over `PaneLayout` (`web.tsx`, opt-in via Home tile / App Switcher / `Opens with`), pure `core/` (`surface-registry.ts`, `workspace-route.ts`), persistent rail, Settings face, and Chromium `test:page` | `WSP-001, WSP-002, WSP-003, WSP-004, WSP-005, WSP-006, WSP-007, WSP-042, WSP-080, INV-WSP-1, INV-WSP-2, INV-WSP-3, P1, P2, P3` | `just gate` (`check-architecture`, `tsc`, `biome`, `pi-roam plugin check`, `test:server`, `test:page`) | `done` |
+| **`S3`** | `PH2` | `pi-roam-workspace` | Standalone `WorkspaceApp` over `PaneLayout`, pure `core/` routing and surface resolution, persistent rail, Settings face, fault containment, and Chromium `test:page` | `WSP-001, WSP-002, WSP-003, WSP-004, WSP-005, WSP-006, WSP-007, WSP-042, WSP-080, INV-WSP-1, INV-WSP-2, INV-WSP-3, P1, P2, P3` | `just gate` | `done` |
 | **`S4`** | `PH2` | `pi-roam-workspace` | `ai` surface (`scope: "place"`) integrating Pi Roam `SessionFrame` + `SandboxLauncherToken` (with built-in `LocationPicker` fallback) | `WSP-020, WSP-021, WSP-022, WSP-023` | Server + Chromium `test:page` | `planned` |
 | **`S5`** | `PH2` | `pi-roam-workspace` | Built-in surface adapters: `code` (`pi.files` `FilesPane`/`FilePane` + `rcarmo.editor` `FileViewers`) and `kanban` (`"mitsuhiko.kanbanestrator.board"` `<HostedView>`) | `WSP-040, WSP-041` | Chromium `test:page` (including missing-plugin fallback) | `planned` |
 | **`S6`** | `PH2` | `pi-roam-workspace` | `terminals` surface (`scope: "global"`): grouped machine picker (`This device`, Gondolin, Relay, SSH), persistent session-less Ghostty tabs (`pi.terminals` `KeptTerminals` / `igouss.rexweb`), quick-connect SSH | `WSP-043` | Server + Chromium `test:page` | `planned` |

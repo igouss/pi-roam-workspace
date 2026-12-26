@@ -89,22 +89,7 @@ export type ForkPlanRejection =
 ## 3. Slice `S2` — `SandboxStartPicker` UI (`sandbox-start-picker.tsx`)
 
 ### 3.1 Unidirectional Registration (`D6` — Never Imported Directly by `igouss.workspace`)
-Instead of `igouss.workspace` importing a concrete React component from `pi-roam-gondolin` (which violates Pi Roam's bundling & reload model and breaks `INV-WSP-3`), `igouss.gondolin` registers `SandboxStartPicker` **inward** against `SandboxLauncherToken` exported by `@igouss/pi-roam-workspace/contract.web` via `componentOf(SandboxLauncherToken, SandboxStartPicker, { replaces: true })`:
-
-```ts
-// Defined in @igouss/pi-roam-workspace/contract.web (token only, zero implementation)
-export type SandboxLaunchResult = {
-  readonly machine: MachineId;
-  readonly folder: string;
-};
-
-export type SandboxLauncherProps = {
-  readonly workspace: WorkspaceId;
-  readonly defaultFolder?: string;
-  readonly disabled?: boolean;
-  readonly onResolved: (target: SandboxLaunchResult) => void;
-};
-```
+Instead of `igouss.workspace` importing a concrete React component from `pi-roam-gondolin` (which violates Pi Roam's bundling & reload model and breaks `INV-WSP-3`), `igouss.gondolin` registers `SandboxStartPicker` **inward** against `SandboxLauncherToken` exported by `@igouss/pi-roam-workspace/contract.web` via `componentOf(SandboxLauncherToken, SandboxStartPicker, { replaces: true })`.
 
 When `igouss.gondolin` is disabled, `igouss.workspace`'s default implementation of `SandboxLauncherToken` falls back cleanly to Pi Roam's built-in `LocationPicker`.
 

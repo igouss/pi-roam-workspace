@@ -49,6 +49,7 @@ import {
   type SurfaceSection,
 } from "./core/surface-registry.ts";
 import { messages } from "./messages.ts";
+import { PluginErrorBoundary } from "./plugin-error-boundary.tsx";
 import styles from "./workspace.module.css";
 import {
   applyWorkspacePaneEdit,
@@ -153,7 +154,14 @@ function SurfaceNavList({
                     >
                       <Icon />
                       <span className={styles.surfaceLabel}>{text(item.surface.title)}</span>
-                      {Badge === undefined ? null : <Badge workspace={activeWorkspace} />}
+                      {Badge === undefined ? null : (
+                        <PluginErrorBoundary
+                          fallback={() => null}
+                          resetKey={`${item.surface.id}:${activeWorkspace ?? "home"}`}
+                        >
+                          <Badge workspace={activeWorkspace} />
+                        </PluginErrorBoundary>
+                      )}
                       <span className={styles.scopePill}>{scopeText}</span>
                     </button>
                   </li>
@@ -209,7 +217,15 @@ function WorkspaceRailFooter({
       <div className={styles.footerGroup}>
         {footerItems.map((item) => {
           const ItemComponent = item.component;
-          return <ItemComponent key={item.id} workspace={activeWorkspace} />;
+          return (
+            <PluginErrorBoundary
+              fallback={() => null}
+              key={item.id}
+              resetKey={`${item.id}:${activeWorkspace ?? "home"}`}
+            >
+              <ItemComponent workspace={activeWorkspace} />
+            </PluginErrorBoundary>
+          );
         })}
         <IconButton
           aria-label={t("settings")}
@@ -251,6 +267,55 @@ function SurfaceUnavailablePanel({
         </Notice.Actions>
       </Notice.Root>
       <p className={styles.mutedNote}>{t("surfaceUnavailableBody")}</p>
+    </div>
+  );
+}
+
+function PluginErrorPanel({
+  kind,
+  pluginId,
+  onRetry,
+  onDismiss,
+  dismissLabel,
+  dismissAttr,
+}: {
+  readonly kind: "surface" | "pane";
+  readonly pluginId: string;
+  readonly onRetry: () => void;
+  readonly onDismiss?: () => void;
+  readonly dismissLabel?: string;
+  readonly dismissAttr?: "return" | "close";
+}) {
+  const { t } = useMessages(messages);
+  const title = kind === "surface" ? t("pluginErrorSurfaceTitle") : t("pluginErrorPaneTitle");
+
+  return (
+    <div className={styles.unavailableWrap} data-workspace-plugin-error={pluginId}>
+      <Notice.Root semantic="negative">
+        <Notice.Icon />
+        <Notice.Title>{`${title}: ${pluginId}`}</Notice.Title>
+        <Notice.Actions>
+          <Button
+            data-workspace-plugin-retry={pluginId}
+            density="compact"
+            hierarchy="secondary"
+            onClick={onRetry}
+          >
+            {t("retry")}
+          </Button>
+          {onDismiss !== undefined && dismissLabel !== undefined ? (
+            <Button
+              data-workspace-plugin-dismiss={dismissAttr ?? "dismiss"}
+              density="compact"
+              hierarchy="primary"
+              onClick={onDismiss}
+            >
+              {dismissLabel}
+            </Button>
+          ) : null}
+        </Notice.Actions>
+      </Notice.Root>
+      <p className={styles.mutedNote}>{t("pluginErrorBody")}</p>
     </div>
   );
 }
@@ -303,6 +368,7 @@ function ActiveSurfacePaneHost({
   inner,
   providers,
   onInner,
+  onReturnDefault,
   goSurface,
 }: {
   readonly activeWorkspace: WorkspaceId | null;
@@ -310,8 +376,10 @@ function ActiveSurfacePaneHost({
   readonly inner: readonly string[];
   readonly providers: readonly WorkspacePaneProvider[];
   readonly onInner: (nextInner: readonly string[], how?: "push" | "replace") => void;
+  readonly onReturnDefault: () => void;
   readonly goSurface: (slug: string, nextInner?: readonly string[]) => void;
 }) {
+  const { t } = useMessages(messages);
   const text = useMessageText();
   const slotPart = activeWorkspace ?? "home";
   const [paneState, setPaneState] = usePageSlot(WorkspacePanesSlot, slotPart);
@@ -360,20 +428,36 @@ function ActiveSurfacePaneHost({
 
   const SurfaceComponent = activeSurface.surface.component;
   const panes = useMemo((): readonly Pane[] => {
+    const returnLabel = t("returnToDefault");
+    const closeLabel = t("closePane");
     const primary: Pane = {
       pane: PRIMARY_SURFACE_PANE,
       title: text(activeSurface.surface.title),
       icon: activeSurface.surface.icon,
       closable: false,
       content: (
-        <SurfaceComponent
-          goSurface={goSurface}
-          inner={inner}
-          onInner={onInner}
-          openPane={openPane}
-          slug={activeSurface.slug}
-          workspace={activeWorkspace}
-        />
+        <PluginErrorBoundary
+          fallback={(reset) => (
+            <PluginErrorPanel
+              dismissAttr="return"
+              dismissLabel={returnLabel}
+              kind="surface"
+              onDismiss={onReturnDefault}
+              onRetry={reset}
+              pluginId={activeSurface.surface.id}
+            />
+          )}
+          resetKey={`${activeSurface.surface.id}:${slotPart}`}
+        >
+          <SurfaceComponent
+            goSurface={goSurface}
+            inner={inner}
+            onInner={onInner}
+            openPane={openPane}
+            slug={activeSurface.slug}
+            workspace={activeWorkspace}
+          />
+        </PluginErrorBoundary>
       ),
     };
 
@@ -395,7 +479,23 @@ function ActiveSurfacePaneHost({
         icon: provider.icon,
         closable: true,
         keepMounted: provider.keepMounted,
-        content: <ProviderComponent paneId={paneId} workspace={activeWorkspace} />,
+        content: (
+          <PluginErrorBoundary
+            fallback={(reset) => (
+              <PluginErrorPanel
+                dismissAttr="close"
+                dismissLabel={closeLabel}
+                kind="pane"
+                onDismiss={() => handlePaneClose([paneId])}
+                onRetry={reset}
+                pluginId={provider.id}
+              />
+            )}
+            resetKey={`${provider.id}:${paneId}:${slotPart}`}
+          >
+            <ProviderComponent paneId={paneId} workspace={activeWorkspace} />
+          </PluginErrorBoundary>
+        ),
       });
     }
 
@@ -405,11 +505,15 @@ function ActiveSurfacePaneHost({
     activeSurface,
     activeWorkspace,
     goSurface,
+    handlePaneClose,
     inner,
     onInner,
+    onReturnDefault,
     openPane,
     paneState.tree,
     providerById,
+    slotPart,
+    t,
     text,
   ]);
 
@@ -477,6 +581,7 @@ function WorkspaceMainArea({
       goSurface={goSurface}
       inner={inner}
       onInner={onInner}
+      onReturnDefault={onReturnDefault}
       providers={providers}
     />
   );
@@ -661,7 +766,15 @@ export function WorkspaceAppView({ root, path, focus, route }: AppProps<Workspac
               <span className={styles.railTitle}>{t("appTitle")}</span>
               {headerStatus.map((item) => {
                 const ItemComponent = item.component;
-                return <ItemComponent key={item.id} workspace={activeWorkspace} />;
+                return (
+                  <PluginErrorBoundary
+                    fallback={() => null}
+                    key={item.id}
+                    resetKey={`${item.id}:${activeWorkspace ?? "home"}`}
+                  >
+                    <ItemComponent workspace={activeWorkspace} />
+                  </PluginErrorBoundary>
+                );
               })}
             </div>
             <div className={styles.railContent}>

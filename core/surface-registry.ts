@@ -83,15 +83,9 @@ export function isValidSurfaceSlug(slug: string): boolean {
   return SURFACE_SLUG_RE.test(slug) && !RESERVED_SLUG_SET.has(slug);
 }
 
-function validateDescriptor(
-  entry: SurfaceDescriptor,
-  seenIds: ReadonlySet<string>,
-): SurfaceResolutionWarning | undefined {
+function validateShape(entry: SurfaceDescriptor): SurfaceResolutionWarning | undefined {
   if (!isValidNamespacedId(entry.id)) {
     return { kind: "invalid-id", id: entry.id };
-  }
-  if (seenIds.has(entry.id)) {
-    return { kind: "duplicate-id", id: entry.id };
   }
   if (RESERVED_SLUG_SET.has(entry.slug)) {
     return { kind: "reserved-slug", id: entry.id, slug: entry.slug };
@@ -130,25 +124,38 @@ function allocateDisambiguatedSlug(id: string, usedSlugs: ReadonlySet<string>): 
   return `${base}-${suffix}`;
 }
 
-function compareResolved<T extends SurfaceDescriptor>(
-  a: ResolvedSurface<T>,
-  b: ResolvedSurface<T>,
-): number {
-  const sectionDiff = SECTION_RANK[a.surface.section] - SECTION_RANK[b.surface.section];
-  if (sectionDiff !== 0) {
-    return sectionDiff;
-  }
-  const orderDiff = a.surface.order - b.surface.order;
-  if (orderDiff !== 0) {
-    return orderDiff;
-  }
-  if (a.surface.id < b.surface.id) {
+function compareStrings(a: string, b: string): number {
+  if (a < b) {
     return -1;
   }
-  if (a.surface.id > b.surface.id) {
+  if (a > b) {
     return 1;
   }
   return 0;
+}
+
+function compareDescriptors(a: SurfaceDescriptor, b: SurfaceDescriptor): number {
+  const sectionDiff = SECTION_RANK[a.section] - SECTION_RANK[b.section];
+  if (sectionDiff !== 0) {
+    return sectionDiff;
+  }
+  const orderDiff = a.order - b.order;
+  if (orderDiff !== 0) {
+    return orderDiff;
+  }
+  const idDiff = compareStrings(a.id, b.id);
+  if (idDiff !== 0) {
+    return idDiff;
+  }
+  return compareStrings(a.slug, b.slug);
+}
+
+function compareWarnings(a: SurfaceResolutionWarning, b: SurfaceResolutionWarning): number {
+  const idDiff = compareStrings(a.id, b.id);
+  if (idDiff !== 0) {
+    return idDiff;
+  }
+  return compareStrings(a.kind, b.kind);
 }
 
 function collectByCapability<T extends SurfaceDescriptor>(
@@ -187,19 +194,41 @@ function collectByCapability<T extends SurfaceDescriptor>(
   return { byCapability: grouped, preferredByCapability: preferred };
 }
 
+function partitionByShape<T extends SurfaceDescriptor>(
+  registered: readonly T[],
+): {
+  readonly candidates: T[];
+  readonly warnings: SurfaceResolutionWarning[];
+} {
+  const warnings: SurfaceResolutionWarning[] = [];
+  const candidates: T[] = [];
+
+  for (const entry of registered) {
+    const warning = validateShape(entry);
+    if (warning === undefined) {
+      candidates.push(entry);
+    } else {
+      warnings.push(warning);
+    }
+  }
+
+  warnings.sort(compareWarnings);
+  candidates.sort(compareDescriptors);
+  return { candidates, warnings };
+}
+
 export function resolveSurfaces<T extends SurfaceDescriptor>(
   registered: readonly T[],
   preferences: SurfacePreferences = {},
 ): ResolvedSurfaces<T> {
-  const warnings: SurfaceResolutionWarning[] = [];
+  const { candidates, warnings } = partitionByShape(registered);
   const seenIds = new Set<string>();
   const usedSlugs = new Set<string>();
   const resolved: ResolvedSurface<T>[] = [];
 
-  for (const entry of registered) {
-    const warning = validateDescriptor(entry, seenIds);
-    if (warning !== undefined) {
-      warnings.push(warning);
+  for (const entry of candidates) {
+    if (seenIds.has(entry.id)) {
+      warnings.push({ kind: "duplicate-id", id: entry.id });
       continue;
     }
 
@@ -219,8 +248,6 @@ export function resolveSurfaces<T extends SurfaceDescriptor>(
       resolved.push({ surface: entry, slug: entry.slug, disambiguated: false });
     }
   }
-
-  resolved.sort(compareResolved);
 
   const byId = new Map<string, ResolvedSurface<T>>();
   const bySlug = new Map<string, ResolvedSurface<T>>();
