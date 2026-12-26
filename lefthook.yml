@@ -1,0 +1,15 @@
+pre-commit:
+  piped: true
+  jobs:
+    - name: core-purity
+      run: node scripts/check-core-purity.mjs
+    - name: biome-check
+      run: test ! -f package.json || npm run lint
+
+pre-push:
+  piped: true
+  jobs:
+    - name: check
+      run: node scripts/check-core-purity.mjs && (test ! -f package.json || npm run check)
+    - name: test
+      run: test ! -f package.json || npm test
