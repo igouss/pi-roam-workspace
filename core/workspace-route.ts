@@ -13,13 +13,40 @@ export const WORKSPACE_DEFAULT_ROUTE: WorkspaceRoute = { kind: "default" };
 export const WORKSPACE_SETTINGS_ROUTE: WorkspaceRoute = { kind: "settings" };
 
 const SETTINGS_SEGMENT = "~settings";
-const SAFE_INNER_SEGMENT_RE = /^[A-Za-z0-9._~:@!$&'()*+,;=-]+$/;
+
+function hasControlChar(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function hasForbiddenRawPieceChar(piece: string): boolean {
+  for (let i = 0; i < piece.length; i += 1) {
+    const ch = piece[i];
+    const code = piece.charCodeAt(i);
+    if (ch === "?" || ch === "#" || ch === " " || code <= 0x1f || code === 0x7f) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function encodePieceSegment(segment: string): string {
+  return encodeURIComponent(segment).replaceAll("%3A", ":");
+}
 
 export function isValidInnerSegment(segment: string): boolean {
   if (segment.length === 0 || segment === "." || segment === "..") {
     return false;
   }
-  return SAFE_INNER_SEGMENT_RE.test(segment);
+  if (segment.includes("/") || segment.includes("\\") || hasControlChar(segment)) {
+    return false;
+  }
+  return true;
 }
 
 export function parseWorkspaceSegments(segments: readonly string[]): WorkspaceRoute | undefined {
@@ -75,12 +102,24 @@ export function parseWorkspacePiece(piece: string): WorkspaceRoute | undefined {
   if (piece.length === 0) {
     return WORKSPACE_DEFAULT_ROUTE;
   }
-  if (piece.startsWith("/") || piece.endsWith("/")) {
+  if (piece.startsWith("/") || piece.endsWith("/") || hasForbiddenRawPieceChar(piece)) {
     return undefined;
   }
-  return parseWorkspaceSegments(piece.split("/"));
+  const rawSegments = piece.split("/");
+  const decoded: string[] = [];
+  for (const raw of rawSegments) {
+    if (raw.length === 0) {
+      return undefined;
+    }
+    try {
+      decoded.push(decodeURIComponent(raw));
+    } catch {
+      return undefined;
+    }
+  }
+  return parseWorkspaceSegments(decoded);
 }
 
 export function formatWorkspacePiece(route: WorkspaceRoute): string {
-  return formatWorkspaceSegments(route).join("/");
+  return formatWorkspaceSegments(route).map(encodePieceSegment).join("/");
 }

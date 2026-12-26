@@ -17,7 +17,6 @@ export type SurfaceCapability = (typeof SURFACE_CAPABILITIES)[number];
 
 export const RESERVED_SURFACE_SLUGS = ["settings"] as const;
 
-const NAMESPACED_ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)+$/;
 const SURFACE_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const RESERVED_SLUG_SET: ReadonlySet<string> = new Set(RESERVED_SURFACE_SLUGS);
 const SECTION_SET: ReadonlySet<string> = new Set(SURFACE_SECTIONS);
@@ -76,7 +75,8 @@ export interface ResolvedSurfaces<T extends SurfaceDescriptor> {
 }
 
 export function isValidNamespacedId(id: string): boolean {
-  return NAMESPACED_ID_RE.test(id);
+  const parts = id.split(".");
+  return parts.length >= 2 && parts.every((part) => SURFACE_SLUG_RE.test(part));
 }
 
 export function isValidSurfaceSlug(slug: string): boolean {

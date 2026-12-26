@@ -12,6 +12,7 @@ import {
 } from "../core/surface-registry.ts";
 import {
   formatWorkspacePiece,
+  formatWorkspaceSegments,
   parseWorkspacePiece,
   parseWorkspaceSegments,
   WORKSPACE_DEFAULT_ROUTE,
@@ -56,6 +57,16 @@ describe("core/workspace-route", () => {
       slug: "kanban",
       inner: ["card", "42"],
     });
+    assert.deepEqual(parseWorkspacePiece("~code/My%20File.md/%5Bid%5D.tsx/caf%C3%A9.ts"), {
+      kind: "surface",
+      slug: "code",
+      inner: ["My File.md", "[id].tsx", "café.ts"],
+    });
+    assert.deepEqual(parseWorkspaceSegments(["~code", "My Notes.md", "[id].tsx", "100%"]), {
+      kind: "surface",
+      slug: "code",
+      inner: ["My Notes.md", "[id].tsx", "100%"],
+    });
   });
 
   it("rejects malformed pieces, traversal segments, and reserved collisions without throwing", () => {
@@ -72,12 +83,16 @@ describe("core/workspace-route", () => {
       "~double--dash",
       "~ok/.",
       "~ok/..",
+      "~ok/%2E%2E",
+      "~ok/has%2Fslash",
+      "~ok/has%5Cbackslash",
+      "~ok/has%00null",
       "~ok//empty",
       "/~ai",
       "~ai/",
       "~ok/has?query=1",
       "~ok/has#hash",
-      "~ok/has%20space",
+      "~ok/has%ZZbad",
       "~ok/has space",
     ];
     for (const piece of invalidPieces) {
@@ -93,6 +108,7 @@ describe("core/workspace-route", () => {
       ["card", "123"],
       ["src", "core", "surface-registry.ts"],
       ["session:main", "item_1"],
+      ["My Notes.md", "[id].tsx", "café.ts", "100%"],
     ];
 
     const routes: WorkspaceRoute[] = [WORKSPACE_DEFAULT_ROUTE, WORKSPACE_SETTINGS_ROUTE];
@@ -107,10 +123,8 @@ describe("core/workspace-route", () => {
       const formatted = formatWorkspacePiece(frozenRoute);
       const reparsed = parseWorkspacePiece(formatted);
       assert.deepEqual(reparsed, frozenRoute, `round-trip failed for "${formatted}"`);
-      if (formatted.length > 0) {
-        const frozenSegments = deepFreeze(formatted.split("/"));
-        assert.deepEqual(parseWorkspaceSegments(frozenSegments), frozenRoute);
-      }
+      const frozenSegments = deepFreeze(formatWorkspaceSegments(frozenRoute));
+      assert.deepEqual(parseWorkspaceSegments(frozenSegments), frozenRoute);
     }
   });
 });

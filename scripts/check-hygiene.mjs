@@ -157,7 +157,7 @@ function checkYamlFile(rootDir, relPath, violations) {
   const text = readFileSync(join(rootDir, relPath), "utf8");
   const lines = text.split("\n");
   for (let i = 0; i < lines.length; i += 1) {
-    if (/^\t/.test(lines[i])) {
+    if (lines[i].startsWith("\t")) {
       violations.push({
         file: `${relPath}:${i + 1}`,
         reason: "uses tab indentation in YAML",

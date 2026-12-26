@@ -163,6 +163,7 @@ Tier: 0 → 1 · Language(s): TypeScript (Pi Roam Chord plugin; future out-of-pr
 - **`D8`** *(Accepted)* ([ADR](docs/adr/D8-standalone-workspace-app-on-pi-roam-primitives.md)): Standalone `WorkspaceApp` (`appView`, opt-in via Home tile / App Switcher / `Opens with`) built directly on Pi Roam's native `PaneLayout`, `SessionFrame`, and standard Places.
 - **`D9`** *(Accepted)* ([ADR](docs/adr/D9-specs-and-adrs-are-falsifiable-assumptions.md)): All ADRs and specs are falsifiable working assumptions—fix bad assumptions at the source rather than working around them.
 - **`D10`** *(Accepted)* ([ADR](docs/adr/D10-code-is-single-source-of-truth.md)): Code is the single source of truth—never document what can be derived from code; keep docs strictly to intent, boundaries, and decisions not in code.
+- **`D11`** *(Accepted)* ([ADR](docs/adr/D11-avoid-regex-use-proper-parsers.md)): Avoid regular expressions—use proper AST parsers, compilers/linters, and plain string primitives; reserve regexes strictly for flat regular lexical tokens.
 
 ### Settled Product Preferences (Previously `Q1`–`Q3`, `Q5`)
 - **`WorkspaceApp` activation (`Q2`):** Opt-in via Home tile, App Switcher, and `Opens with` (do not call `Things.offerDefaultApp`).

@@ -71,3 +71,4 @@ Defines the architectural intent, boundaries, and Pi Roam primitive mapping for 
 - [`D8`](docs/adr/D8-standalone-workspace-app-on-pi-roam-primitives.md) *(Accepted)* — Standalone `WorkspaceApp` on standard Places & `PaneLayout`
 - [`D9`](docs/adr/D9-specs-and-adrs-are-falsifiable-assumptions.md) *(Accepted)* — Specs and ADRs are falsifiable working assumptions
 - [`D10`](docs/adr/D10-code-is-single-source-of-truth.md) *(Accepted)* — Code is the single source of truth; do not document what can be derived from code
+- [`D11`](docs/adr/D11-avoid-regex-use-proper-parsers.md) *(Accepted)* — Avoid regular expressions; use the right parser, compiler, or primitive for the job
