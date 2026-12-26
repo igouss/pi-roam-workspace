@@ -27,7 +27,7 @@ function runCheck(root) {
   return spawnSync(process.execPath, [CHECK_DOCS, "--root", root], { encoding: "utf8" });
 }
 
-const VALID_ADR = `# D1: Example
+const VALID_ADR = `# Example Decision
 
 - **Status:** Accepted
 - **Date:** 2026-12-26
@@ -47,64 +47,81 @@ Requirements change.
 | Clarity | High | Low |
 `;
 
-test("rejects Superseded/Deprecated ADR tombstones (DOC-ADR-01)", () => {
+test("rejects Superseded/Deprecated ADR tombstones (doc::adr_metadata)", () => {
   const superseded = VALID_ADR.replace("Accepted", "Superseded");
   withFixture(
     {
-      "docs/adr/D1-old.md": superseded,
-      "ARCHITECTURE.md": "- [D1](docs/adr/D1-old.md)\n",
-      "spec/README.md": "- [D1](../docs/adr/D1-old.md)\n",
+      "docs/adr/old-decision.md": superseded,
+      "ARCHITECTURE.md": "- [adr:old-decision](docs/adr/old-decision.md)\n",
+      "spec/README.md": "- [adr:old-decision](../docs/adr/old-decision.md)\n",
     },
     (root) => {
       const res = runCheck(root);
       assert.notEqual(res.status, 0);
-      assert.match(res.stderr, /DOC-ADR-01/);
+      assert.match(res.stderr, /doc::adr_metadata/);
     },
   );
 });
 
-test("rejects broken relative Markdown links (DOC-LINK-01)", () => {
+test("rejects numbered D<N>- ADR filenames (doc::adr_metadata)", () => {
   withFixture(
     {
-      "docs/adr/D1-ok.md": VALID_ADR,
-      "ARCHITECTURE.md": "- [D1](docs/adr/D1-ok.md)\n- [Ghost](does-not-exist.md)\n",
-      "spec/README.md": "- [D1](../docs/adr/D1-ok.md)\n",
+      "docs/adr/D1-numbered.md": VALID_ADR,
+      "ARCHITECTURE.md": "- [D1](docs/adr/D1-numbered.md)\n",
+      "spec/README.md": "- [D1](../docs/adr/D1-numbered.md)\n",
     },
     (root) => {
       const res = runCheck(root);
       assert.notEqual(res.status, 0);
-      assert.match(res.stderr, /DOC-LINK-01/);
+      assert.match(res.stderr, /doc::adr_metadata/);
     },
   );
 });
 
-test("rejects @deprecated/compat tombstones in prose (DOC-CLEAN-01)", () => {
+test("rejects broken relative Markdown links (doc::broken_link)", () => {
   withFixture(
     {
-      "docs/adr/D1-ok.md": VALID_ADR,
-      "ARCHITECTURE.md": "- [D1](docs/adr/D1-ok.md)\nOld API @deprecated keep for now.\n",
-      "spec/README.md": "- [D1](../docs/adr/D1-ok.md)\n",
+      "docs/adr/example-decision.md": VALID_ADR,
+      "ARCHITECTURE.md":
+        "- [adr:example-decision](docs/adr/example-decision.md)\n- [Ghost](does-not-exist.md)\n",
+      "spec/README.md": "- [adr:example-decision](../docs/adr/example-decision.md)\n",
     },
     (root) => {
       const res = runCheck(root);
       assert.notEqual(res.status, 0);
-      assert.match(res.stderr, /DOC-CLEAN-01/);
+      assert.match(res.stderr, /doc::broken_link/);
     },
   );
 });
 
-test("rejects undefined spec ID references (DOC-SPEC-01)", () => {
+test("rejects @deprecated/compat tombstones in prose (doc::compat_tombstone)", () => {
   withFixture(
     {
-      "docs/adr/D1-ok.md": VALID_ADR,
-      "ARCHITECTURE.md": "- [D1](docs/adr/D1-ok.md)\n",
+      "docs/adr/example-decision.md": VALID_ADR,
+      "ARCHITECTURE.md":
+        "- [adr:example-decision](docs/adr/example-decision.md)\nOld API @deprecated keep for now.\n",
+      "spec/README.md": "- [adr:example-decision](../docs/adr/example-decision.md)\n",
+    },
+    (root) => {
+      const res = runCheck(root);
+      assert.notEqual(res.status, 0);
+      assert.match(res.stderr, /doc::compat_tombstone/);
+    },
+  );
+});
+
+test("rejects undefined semantic spec ID references (doc::spec_id)", () => {
+  withFixture(
+    {
+      "docs/adr/example-decision.md": VALID_ADR,
+      "ARCHITECTURE.md": "- [adr:example-decision](docs/adr/example-decision.md)\n",
       "spec/README.md":
-        "- [D1](../docs/adr/D1-ok.md)\n| **`S1`** | `PH1` | `repo` | Goal | `WSP-999` | check | `planned` |\n",
+        "- [adr:example-decision](../docs/adr/example-decision.md)\n| **`slice:demo`** | `PH1` | `repo` | Goal | `req:demo.missing_id` | `planned` |\n",
     },
     (root) => {
       const res = runCheck(root);
       assert.notEqual(res.status, 0);
-      assert.match(res.stderr, /DOC-SPEC-01/);
+      assert.match(res.stderr, /doc::spec_id/);
     },
   );
 });

@@ -1,8 +1,8 @@
-# D6: Independent Repositories Per Component With Zero Cross-Repo Contract Staging
+# Independent Repositories Per Component With Zero Cross-Repo Contract Staging
 
 - **Status:** Accepted
 - **Date:** 2026-12-26
-- **Context:** Each workspace component has its own language, runtime, and release cadence (`pi-roam-gondolin`, `pi-roam-rexweb`, `pi-roam-wayland-gui`, `pi-roam-relay`, `pi-roam-accounts`, future polyglot services). Using Pi Roam's built-in `pi.coding` and `Home` (`D8`) eliminates the need for a shared custom workspace contract package.
+- **Context:** Each workspace component has its own language, runtime, and release cadence (`pi-roam-gondolin`, `pi-roam-rexweb`, `pi-roam-wayland-gui`, `pi-roam-relay`, `pi-roam-accounts`, future polyglot services). Using Pi Roam's built-in `pi.coding` and `Home` (`adr:builtin-pi-roam-shell`) eliminates the need for a shared custom workspace contract package.
 
 ## Decision
 
@@ -13,7 +13,7 @@ Keep each first-party component in its own repository under `igouss/`:
 
 ## Revisit When
 
-- A future custom shell (`D8`) introduces shared cross-plugin registries requiring a public zero-dep contract package staged via `devbox-nix` `contractDeps`.
+- A future custom shell (`adr:builtin-pi-roam-shell`) introduces shared cross-plugin registries requiring a public zero-dep contract package staged via `devbox-nix` `contractDeps`.
 
 ## Trade-offs
 

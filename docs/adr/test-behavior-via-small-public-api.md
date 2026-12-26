@@ -1,4 +1,4 @@
-# D12: Small Public APIs — Test Behavior Only
+# Small Public APIs — Test Behavior Only
 
 - **Status:** Accepted
 - **Date:** 2026-12-26

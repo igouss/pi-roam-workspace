@@ -1,4 +1,4 @@
-# D10: Code Is the Single Source of Truth
+# Code Is the Single Source of Truth
 
 - **Status:** Accepted
 - **Date:** 2026-12-26

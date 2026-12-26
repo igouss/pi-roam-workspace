@@ -1,4 +1,4 @@
-# D11: Avoid Regular Expressions — Use Proper Parsers and Primitives
+# Avoid Regular Expressions — Use Proper Parsers and Primitives
 
 - **Status:** Accepted
 - **Date:** 2026-12-26

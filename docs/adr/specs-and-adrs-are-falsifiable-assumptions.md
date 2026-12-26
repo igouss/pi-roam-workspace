@@ -1,4 +1,4 @@
-# D9: Falsifiable Assumptions — Refactor Cleanly, No Compat Shims
+# Falsifiable Assumptions — Refactor Cleanly, No Compat Shims
 
 - **Status:** Accepted
 - **Date:** 2026-12-26

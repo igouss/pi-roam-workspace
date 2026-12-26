@@ -1,4 +1,4 @@
-# D3: Per-Language Repo Layout
+# Per-Language Repo Layout
 
 - **Status:** Accepted
 - **Date:** 2026-12-26

@@ -1,4 +1,4 @@
-# D8: Use Built-In Pi Roam Shell (`pi.coding` + `Home`) Instead of a Custom `WorkspaceApp`
+# Use Built-In Pi Roam Shell (`pi.coding` + `Home`) Instead of a Custom `WorkspaceApp`
 
 - **Status:** Accepted
 - **Date:** 2026-12-26

@@ -1,4 +1,4 @@
-# D4: Pi Roam `Things`, `Store`, and `Secrets` for Pi-Native State
+# Pi Roam `Things`, `Store`, and `Secrets` for Pi-Native State
 
 - **Status:** Accepted
 - **Date:** 2026-12-26

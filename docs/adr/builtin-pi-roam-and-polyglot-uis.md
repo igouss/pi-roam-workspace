@@ -1,4 +1,4 @@
-# D1: Avoid Custom React UIs — Use Built-In Pi Roam Chrome & Framework-Free Polyglot UIs
+# Avoid Custom React UIs — Use Built-In Pi Roam Chrome & Framework-Free Polyglot UIs
 
 - **Status:** Accepted
 - **Date:** 2026-12-26

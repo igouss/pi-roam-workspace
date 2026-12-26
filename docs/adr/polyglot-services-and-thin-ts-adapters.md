@@ -1,4 +1,4 @@
-# D2: Polyglot Services + Single Generic TS Bridge (`igouss.apps`)
+# Polyglot Services + Single Generic TS Bridge (`igouss.apps`)
 
 - **Status:** Accepted
 - **Date:** 2026-12-26

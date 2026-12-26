@@ -1,4 +1,4 @@
-# D5: Use Community Plugins Unmodified Inside Built-In Pi Roam
+# Use Community Plugins Unmodified Inside Built-In Pi Roam
 
 - **Status:** Accepted
 - **Date:** 2026-12-26
