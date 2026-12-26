@@ -15,7 +15,7 @@ Each major capability lives in its own repository (first-party under `igouss/` o
 | **Wayland GUI Apps** | `igouss/pi-roam-wayland-gui` *(Phase 4)* | `igouss.wayland-gui` | Headless Wayland compositor + `wayvnc` (`0o700` Unix socket) / noVNC (upgradable to VA-API H.264 + WebCodecs) for Wayland apps like Antigravity |
 | **Code Editor** | `rcarmo/pi-roam-plugins` (`plugins/editor`) | `rcarmo.editor` | CodeMirror 6 + Shiki + Vim `FileViewers` (`Edit` tab in `code` surface) and `SessionParts` side-pane inside `SessionFrame` (coexists with future Web IDE) |
 | **Kanban Board & Orchestrator** | `mitsuhiko/pi-kanban-orchestrator` | `mitsuhiko.kanbanestrator` | Board, parallel agents in worktrees, side-by-side diff review, and Review Inbox (hosted via `<HostedView>`) |
-| **Work Journal** | `T3-Venture-Labs-Limited/pi-roam-plugins` (`journal`) | `superdao.journal` | Guided daily Markdown notes + habit board (hosted via `<HostedView>`) |
+| **Work Journal** *(deferred)* | Future native Pi Roam plugin | `capability: "journal"` | Deferred (`superdao.journal` skipped); drops in cleanly via `WorkspaceSurfaces` later |
 | **Terminals & Remote Hosts** | Pi Roam `pi.terminals` (`KeptTerminals`) & `pi.ssh`, `igouss/pi-roam-relay`, `igouss/pi-roam-rexweb`, `rcarmo.webterm` *(in `SessionFrame`)* | `pi.environments.machine` | Persistent session-less Ghostty / Rex shells on `This device`, Gondolin VMs, Tailscale Relay hosts, or SSH hosts |
 | **Declarative Packaging & Smoke Gate** | `igouss/devbox-nix` | Nix flake + `framework.nix` | Pins, packages, stages contracts, typechecks, and live-boot smoke-tests all plugins together |
 

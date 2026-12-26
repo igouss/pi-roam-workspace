@@ -2,19 +2,19 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-26
-- **Context:** Mature community Pi Roam plugins already solve code editing (`rcarmo.editor`), Kanban agent orchestration (`mitsuhiko.kanbanestrator`), journaling (`superdao.journal`), and enhanced session Ghostty terminals (`rcarmo.webterm`). However, inspecting upstream manifests and web facets shows important capability boundaries: `rcarmo.editor` and `rcarmo.webterm` require `pi.sessions`/`pi.coding` (`useSessionTabs()`) and register `FileViewers` / `SessionParts` rather than standalone workspace apps; `superdao.journal` exposes a `JournalKind` `thingPage` and configures its vault via `profile.ts`; `mitsuhiko.kanbanestrator` exposes a `BoardKind` `thingPage` and `BoardApp`.
+- **Context:** Mature community Pi Roam plugins already solve code editing (`rcarmo.editor`), Kanban agent orchestration (`mitsuhiko.kanbanestrator`), and enhanced session Ghostty terminals (`rcarmo.webterm`). Inspecting upstream manifests and web facets shows important capability boundaries: `rcarmo.editor` and `rcarmo.webterm` require `pi.sessions`/`pi.coding` (`useSessionTabs()`) and register `FileViewers` / `SessionParts` rather than standalone workspace apps; `mitsuhiko.kanbanestrator` exposes a `BoardKind` `thingPage` and `BoardApp`; and `superdao.journal` hardcodes user/vault config in `profile.ts` (so we explicitly skip `superdao.journal` rather than maintaining a Nix source-patching workaround, leaving the `journal` capability open for a clean native Pi Roam journal later).
 
 ## Decision
 
-Adopt community plugins unmodified (pinned & packaged declaratively in `igouss/devbox-nix`) and compose each **strictly through the Pi Roam contracts it actually implements**, with zero source imports of community plugins inside `igouss.workspace`:
+Adopt community plugins unmodified (pinned & packaged declaratively in `igouss/devbox-nix`) and compose each **strictly through the Pi Roam contracts it actually implements**, with zero source imports of community plugins inside `igouss.workspace` and zero source-patching workarounds:
 - **`mitsuhiko.kanbanestrator`:** Hosted via `<HostedView>` on workspace things of kind `"mitsuhiko.kanbanestrator.board"`.
-- **`superdao.journal`:** Hosted via `<HostedView>` on workspace things of kind `"superdao.journal.journal"` (without importing `superdao.journal`'s `DueMark` component; Nix `profile.ts` generation is tracked as a temporary packaging workaround until upstream or a first-party journal supports Pi Roam settings).
 - **`rcarmo.editor`:** Used natively via `pi.files` (`FilesPane` + `FilePane` + `FileViewers` `Edit` tab) in the `code` surface, and via `SessionParts` inside `SessionFrame` in the `ai` surface.
 - **`rcarmo.webterm`:** Used natively as a `SessionParts` side-pane inside `SessionFrame` (`ai` surface). Standalone session-less terminals in the `terminals` surface use Pi Roam's native `pi.terminals` (`KeptTerminals`) and `igouss.rexweb` directly over `pi.environments.machine`—never shimming `rcarmo.webterm` outside a session.
+- **Journaling (deferred):** Skip `superdao.journal`; reserve `capability: "journal"` in `WorkspaceSurfaces` so a native Pi Roam journal plugin drops in cleanly later.
 
 ## Revisit When
 
-- Any adopted community plugin (`rcarmo.editor`, `rcarmo.webterm`, `mitsuhiko.kanbanestrator`, `superdao.journal`) breaks against a pinned `pi-suite` bump, stops being maintained, or requires Nix source-patching workarounds (such as `superdao.journal/profile.ts`) that fight clean configuration.
+- Any adopted community plugin (`rcarmo.editor`, `rcarmo.webterm`, `mitsuhiko.kanbanestrator`) breaks against a pinned `pi-suite` bump, stops being maintained, or starts requiring source-patching workarounds.
 - A first-party replacement (e.g., `igouss.web-ide` or a native journal) offers strictly cleaner Pi Roam integration than wrapping the community plugin.
 
 ## Trade-offs

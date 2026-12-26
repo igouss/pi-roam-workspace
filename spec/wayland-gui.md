@@ -6,7 +6,7 @@ Target repo: `igouss/pi-roam-wayland-gui` (new private repo created when startin
 
 ## 1. Goal
 
-Run native Linux Wayland desktop applications — including Electron/Chromium Wayland apps such as **Antigravity**, Zed, Ghostty, browsers, and CAD tools — inside a lightweight, owner-authenticated browser canvas in `igouss.workspace` (both as the global `gui` workspace surface and as a split pane via `PaneLayout` / `SessionParts`).
+Run native Linux Wayland desktop applications on **`This device`** (V1 scope — remote Wayland hosts over `igouss.relay`/SSH are deferred post-V1 behind `WaylandCompositorPort`) — including Electron/Chromium Wayland apps such as **Antigravity**, Zed, Ghostty, browsers, and CAD tools — inside a lightweight, owner-authenticated browser canvas in `igouss.workspace` (both as the global `gui` workspace surface and as a split pane via `PaneLayout` / `SessionParts`).
 
 ---
 

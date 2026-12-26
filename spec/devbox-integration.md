@@ -25,9 +25,8 @@ The following prerequisites have been implemented in `igouss/devbox-nix`:
 1. **`pi-roam-workspace-src`** → `git+https://github.com/igouss/pi-roam-workspace.git?ref=main` (`flake = false`)
 2. **`pi-roam-wayland-gui-src`** *(Phase 4 / `S10`)* → `git+https://github.com/igouss/pi-roam-wayland-gui.git?ref=main` (`flake = false`)
 3. **`rcarmo-pi-roam-plugins-src`** → `git+https://github.com/rcarmo/pi-roam-plugins.git?ref=main` (`flake = false`) — provides `plugins/editor` (`rcarmo.editor`) and `plugins/webterm` (`rcarmo.webterm`)
-4. **`t3-pi-roam-plugins-src`** → `git+https://github.com/T3-Venture-Labs-Limited/pi-roam-plugins.git?ref=main` (`flake = false`) — provides `journal` (`superdao.journal`)
 
-*(Already present in `flake.nix`: `pi-kanban-orchestrator-src` (`mitsuhiko.kanbanestrator`), `pi-roam-gondolin-src`, `pi-roam-relay-src`, `pi-roam-rexweb-src`, `pi-roam-accounts-src`, `pi-roam-tailscale-auth-src`, `pi-roam-automation-src`.)*
+*(Already present in `flake.nix`: `pi-kanban-orchestrator-src` (`mitsuhiko.kanbanestrator`), `pi-roam-gondolin-src`, `pi-roam-relay-src`, `pi-roam-rexweb-src`, `pi-roam-accounts-src`, `pi-roam-tailscale-auth-src`, `pi-roam-automation-src`. `superdao.journal` is intentionally skipped to avoid `profile.ts` Nix source patching; a native Pi Roam journal will drop in later via `WorkspaceSurfaces`.)*
 
 ---
 
@@ -50,12 +49,7 @@ The following prerequisites have been implemented in `igouss/devbox-nix`:
 - `[verify PH3]` Inspect `rcarmo/pi-roam-plugins/plugins/webterm/package.json` for `ghostty-web` WASM dependencies and package analogously to `editor.nix`, plus declarative enable switch (`"default": "off"`).
 - Note: `rcarmo.webterm` enhances `SessionFrame` side-panes (`ai` surface); standalone session-less terminals in `terminals` use Pi Roam's built-in `pi.terminals` (`KeptTerminals`) and `igouss.rexweb`.
 
-### 4.5 `journal.nix` (`superdao.journal`)
-- **Verified from upstream `journal/{plugin.json,profile.ts,web.tsx}`:**
-  - `superdao.journal` has zero runtime npm dependencies and currently hardcodes `OWNER`, `VAULT` (path segments relative to `$HOME`), and `CRISIS_LINES` inside `profile.ts`.
-  - **Temporary packaging workaround (tracked as non-canonical under `D5`):** Until upstream supports Pi Roam settings/preferences (or is replaced by a first-party journal plugin), expose declarative Home Manager options (`devbox.piPlugins.superdao-journal.{enable,owner,vaultSubpath}`), substitute `profile.ts` inside the Nix derivation, and ensure the vault directory exists during Home Manager activation.
-
-### 4.6 `wayland-gui.nix` (`igouss.wayland-gui`, Slice `S10`)
+### 4.5 `wayland-gui.nix` (`igouss.wayland-gui`, Slice `S10`)
 - Packages `igouss/pi-roam-wayland-gui` with staged `@igouss/pi-roam-workspace` contract exports and bundled `noVNC` static assets (zero runtime CDN fetches).
 - Appends the Phase 4 verified Wayland compositor + `pkgs.wayvnc` + `pkgs.wl-clipboard` + `pkgs.grim` to `devbox.services.piRoam.extraPath`.
 - Injects declarative pinned GUI app presets (`devbox.piPlugins.waylandGui.apps`, e.g., Antigravity) consumed by both owner UI and preset-only agent `launch` tool.
@@ -66,5 +60,5 @@ The following prerequisites have been implemented in `igouss/devbox-nix`:
 
 After wiring each phase into `devbox-nix`:
 1. `nix flake check` passes all `checks.<system>.pi-plugin-<name>` derivations (including `core/*.ts` checks and cross-version `tsc`).
-2. `checks.<system>.pi-plugins-live-smoke` boots **all** plugins simultaneously in one real `startServer` instance (`igouss.workspace`, `igouss.gondolin`, `igouss.relay`, `igouss.rexweb`, `igouss.accounts`, `igouss.tailscale`, `igouss.wayland-gui`, `mitsuhiko.kanbanestrator`, `rcarmo.editor`, `superdao.journal`, `pi-roam-automation`) with HTTP `< 500` and `errors === 0`.
+2. `checks.<system>.pi-plugins-live-smoke` boots **all** plugins simultaneously in one real `startServer` instance (`igouss.workspace`, `igouss.gondolin`, `igouss.relay`, `igouss.rexweb`, `igouss.accounts`, `igouss.tailscale`, `igouss.wayland-gui`, `mitsuhiko.kanbanestrator`, `rcarmo.editor`, `pi-roam-automation`) with HTTP `< 500` and `errors === 0`.
 3. `devbox-audit` reports zero imperative plugin sources and all configured plugins loaded cleanly.
