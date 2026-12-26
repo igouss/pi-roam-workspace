@@ -4,18 +4,13 @@ Repo: `~/igouss/devbox-nix` · Slices: `S1`, `S6`
 
 ## 1. Objective
 
-Assemble unmodified community plugins, `igouss.apps`, compiled polyglot daemons, and Tailscale `svc:*` endpoints declaratively so `home-manager switch` + `nix flake check` pins, checks, and live-smoke-tests the workspace with zero imperative installs (`D6`, `D8`).
+Assemble unmodified community plugins, `igouss.apps`, compiled polyglot daemons, and Tailscale `svc:*` endpoints declaratively so Nix checks and live smoke tests verify the workspace with zero imperative installs (`D6`, `D8`).
 
-## 2. Flake Inputs & Modules
+## 2. Modules
 
-- **Inputs (`flake.nix`):** `rcarmo-pi-roam-plugins-src` (`S1`), `pi-roam-apps-src` (`S6`), and `pi-wayland-gui-src` (`S6`).
-- **`editor.nix` & `webterm.nix` (`S1`):** Package `rcarmo.editor` (`@codemirror/*` npm staging) and `[verify PH1]` `rcarmo.webterm` (`ghostty-web` WASM); enable via `devbox.pi.enablePlugins` & `devbox.piPluginSmokeEnable` (both default `"off"`).
-- **`apps.nix` & `wayland-gui.nix` (`S6`):**
-  - Register the single generic `igouss.apps` TS bridge via `devbox.simplePiPlugins` with the declarative list of configured Tailscale `svc:*` service URLs + `LoadCredential` token paths.
-  - Package pure-Rust `pi-wayland-guid` as a user systemd service (with compositor, `wayvnc`, `wl-clipboard`, `grim`, `devbox.piPlugins.waylandGui.apps` presets), expose via `devbox.ingress.services.gui`, and optionally include in `gondolin-oci-image` for sandbox visual testing.
+- **Community plugins (`S1`):** Package and enable `rcarmo.editor` and `[verify PH1]` `rcarmo.webterm` alongside existing workspace plugins.
+- **Polyglot bridge & Wayland daemon (`S6`):** Register `igouss.apps` with declarative service URLs and credential paths; package `pi-wayland-guid` as a user service behind Tailscale ingress (and optionally in the Gondolin guest image).
 
 ## 3. Verification Gate
 
-1. `nix flake check` passes all `checks.<system>.pi-plugin-*` and Rust crate checks.
-2. `checks.<system>.pi-plugins-live-smoke` boots all plugins simultaneously with HTTP `< 500` and `errors === 0`.
-3. `devbox-audit` reports zero imperative plugin sources, healthy plugins, and active `tailscale-serve-sync` services.
+`nix flake check` passes all plugin and Rust checks, live smoke boots all plugins cleanly without server errors, and `devbox-audit` reports zero imperative plugin sources.
