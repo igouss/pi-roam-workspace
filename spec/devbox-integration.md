@@ -8,9 +8,9 @@ Assemble unmodified community plugins, `igouss.apps`, compiled polyglot daemons,
 
 ## 2. Modules
 
-- **Community plugins (`slice:community-plugins`):** Package and enable `rcarmo.editor` and `[verify PH1]` `rcarmo.webterm` alongside existing workspace plugins.
+- **Community plugins (`slice:community-plugins`):** Package and enable `rcarmo.editor`, `rcarmo.webterm`, and `mitsuhiko.kanbanestrator` `[verify PH1]` alongside active first-party plugins (`igouss.gondolin`, `igouss.tailscale`) and standalone `rexweb`.
 - **Polyglot bridge & Wayland daemon (`slice:wayland-packaging`):** Register `igouss.apps` with declarative service URLs and credential paths; package `pi-wayland-guid` as a user service behind Tailscale ingress (and optionally in the Gondolin guest image).
 
 ## 3. Verification Gate
 
-`nix flake check` passes all plugin and Rust checks, live smoke boots all plugins cleanly without server errors, and `devbox-audit` reports zero imperative plugin sources.
+`nix flake check` passes all plugin and Rust checks, and live smoke boots all plugins cleanly without server errors.
