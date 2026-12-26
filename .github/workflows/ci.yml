@@ -12,37 +12,14 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: "26.15.1"
-      - name: Repo hygiene & dependencies
+          node-version: "22"
+      - name: Hygiene, doc/ADR checks & negative fixture tests
         run: |
           node scripts/check-hygiene.mjs
-          if [ -f package.json ]; then
-            npm ci --ignore-scripts
-          fi
-      - name: Architecture fitness suite
-        run: |
-          node scripts/check-architecture.mjs
-          node scripts/check-architecture.mjs --verify-fixtures
-      - name: Plugin checks & tests
-        run: |
-          if [ -f package.json ]; then
-            npm run check
-            has_script() {
-              node -e 'const p = JSON.parse(require("node:fs").readFileSync("package.json", "utf8")); process.exit(p.scripts?.[process.argv[1]] ? 0 : 1)' "$1"
-            }
-            if has_script "test:server" || has_script "test:page"; then
-              if has_script "test:server"; then
-                npm run test:server
-              fi
-              if has_script "test:page"; then
-                npm run test:page
-              fi
-            elif has_script "test"; then
-              npm test
-            fi
-          fi
+          node scripts/check-docs.mjs
+          node --test scripts/check-docs.test.mjs

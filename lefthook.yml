@@ -4,20 +4,13 @@
 pre-commit:
   piped: true
   jobs:
-    - name: biome-format
-      run: bash scripts/format-staged.sh {staged_files}
-      stage_fixed: true
     - name: repo-hygiene
       run: node scripts/check-hygiene.mjs
-    - name: architecture-fitness
-      run: node scripts/check-architecture.mjs && node scripts/check-architecture.mjs --verify-fixtures
-    - name: plugin-check
-      run: test ! -f package.json || npm run check
-    - name: plugin-test
-      run: test ! -f package.json || npm test
+    - name: docs-and-adrs
+      run: node scripts/check-docs.mjs && node --test scripts/check-docs.test.mjs
 
 pre-push:
   piped: true
   jobs:
     - name: verify
-      run: node scripts/check-hygiene.mjs && node scripts/check-architecture.mjs && node scripts/check-architecture.mjs --verify-fixtures && (test ! -f package.json || (npm run check && npm test))
+      run: node scripts/check-hygiene.mjs && node scripts/check-docs.mjs && node --test scripts/check-docs.test.mjs

@@ -1,22 +1,19 @@
-# Workspace
+# Personal Workspace
 
-Standalone Pi Roam App (`igouss.workspace.app`, plugin `igouss.workspace`) composing AI coding in isolated micro-VM sandboxes, code editing, Kanban orchestration, multi-host terminals/SSH, and lightweight Wayland Linux GUI streaming on native Pi Roam primitives.
+Architecture, specs, and ADRs for a polyglot Personal Workspace built on unmodified Pi Roam (`pi.coding` + `Home` + App Switcher + ⌘K), a single generic service bridge (`igouss.apps`), Tailscale HTTPS/WS (`svc:*`), and `devbox-nix`.
 
-## Cross-Repo Topology
+## Components
 
-| Capability | Repository | Plugin / Kind | Role |
+| Capability | Repo | Tech | Integration |
 | :--- | :--- | :--- | :--- |
-| **Workspace Shell** | `igouss/pi-roam-workspace` *(this repo)* | `igouss.workspace` | Standalone `appView` over `PaneLayout` & `SessionFrame`, rail, URL router, public contracts |
-| **AI Sandboxes** | `igouss/pi-roam-gondolin` | `igouss.gondolin` | Gondolin micro-VMs, checkpoints, `Sandbox.fork`, `SandboxStartPicker` |
-| **Wayland GUI Apps** | `igouss/pi-roam-wayland-gui` *(Phase 4)* | `igouss.wayland-gui` | Headless Wayland + `wayvnc` (`0o700` Unix socket) / noVNC for Wayland apps |
-| **Code Editor** | `rcarmo/pi-roam-plugins` (`plugins/editor`) | `rcarmo.editor` | `FileViewers` (`Edit` tab) & `SessionParts` side-pane |
-| **Kanban & Orchestrator** | `mitsuhiko/pi-kanban-orchestrator` | `mitsuhiko.kanbanestrator` | Board, parallel worktree agents, diff review via `<HostedView>` |
-| **Terminals & Remote Hosts** | Pi Roam `pi.terminals`/`pi.ssh`, `igouss/pi-roam-relay`, `igouss/pi-roam-rexweb`, `rcarmo.webterm` | `pi.environments.machine` | Session-less Ghostty / Rex shells across local, Gondolin, Relay, and SSH hosts |
-| **Declarative Packaging** | `igouss/devbox-nix` | Nix flake + `framework.nix` | Packaging, contract staging, cross-version `tsc`, live multi-plugin smoke test |
+| **Shell, AI, Files, Terminals** | Upstream Pi Roam (unmodified) | Built-in `pi.coding` & `Home` | `PaneLayout`, `SessionFrame`, `pi.files`, `pi.terminals`, `Things`, `Secrets`, `CodeMode` |
+| **Polyglot Bridge** | `igouss/pi-roam-apps` *(PH3)* | ~120-LOC TS (written once) | Auto-registers `/.well-known/pi-service.json` services (`HomeParts`, `SessionParts`, `CodeMode`, `postMessage` bus) |
+| **Editor & Kanban** | `rcarmo/pi-roam-plugins`, `mitsuhiko/pi-kanban-orchestrator` | Community TS (unmodified) | Native `FileViewers`, `SessionParts`, `Home`, App Switcher |
+| **AI Sandboxes** | `igouss/pi-roam-gondolin` | TS (`gondolin` SDK) | Micro-VMs, `Sandbox.fork`, built-in `LocationPicker` |
+| **Rex & 3D/HTML Viewers** | `igouss/pi-roam-rexweb` | Native `rexweb` + TS | `SessionParts`, `FileViewers`, `rex.control.v1` tools, Tailscale `svc:rexweb` |
+| **Wayland GUI (Host & Sandbox)** | `igouss/pi-wayland-gui` *(PH3)* | Pure Rust daemon (0 TS) | `pi-wayland-guid` via `igouss.apps` over Tailscale `svc:gui` & Gondolin ingress (`wayvnc` → VA-API) |
+| **Remote & Assembly** | `igouss/pi-roam-relay`, `igouss/devbox-nix` | TS + Nix | Tailscale `svc:*` ingress, `pi-env`, systemd units, live smoke checks |
 
 ## Docs
 
-- [`AGENTS.md`](AGENTS.md)
-- [`ARCHITECTURE.md`](ARCHITECTURE.md)
-- [`spec/README.md`](spec/README.md) · [`spec/sandbox-fork-launcher.md`](spec/sandbox-fork-launcher.md) · [`spec/wayland-gui.md`](spec/wayland-gui.md) · [`spec/devbox-integration.md`](spec/devbox-integration.md)
-- [`docs/adr/`](docs/adr/)
+[`AGENTS.md`](AGENTS.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`spec/README.md`](spec/README.md) · [`docs/adr/`](docs/adr/)

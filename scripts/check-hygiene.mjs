@@ -226,26 +226,13 @@ function checkHookAndCiGates(rootDir, violations) {
   checkRequiredFileTokens(
     rootDir,
     "lefthook.yml",
-    [
-      "scripts/check-hygiene.mjs",
-      "scripts/check-architecture.mjs",
-      "--verify-fixtures",
-      "npm run check",
-      "npm test",
-    ],
+    ["scripts/check-hygiene.mjs", "scripts/check-docs.mjs", "scripts/check-docs.test.mjs"],
     violations,
   );
   checkRequiredFileTokens(
     rootDir,
     ".github/workflows/ci.yml",
-    [
-      "scripts/check-hygiene.mjs",
-      "scripts/check-architecture.mjs",
-      "--verify-fixtures",
-      "npm run check",
-      "test:server",
-      "test:page",
-    ],
+    ["scripts/check-hygiene.mjs", "scripts/check-docs.mjs", "scripts/check-docs.test.mjs"],
     violations,
   );
 }
