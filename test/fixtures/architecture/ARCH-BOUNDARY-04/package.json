@@ -1,0 +1,9 @@
+{
+  "name": "@igouss/pi-roam-workspace",
+  "version": "1.0.0",
+  "description": "Standalone workspace",
+  "keywords": ["pi-roam-plugin"],
+  "dependencies": {
+    "react": "^19.0.0"
+  }
+}

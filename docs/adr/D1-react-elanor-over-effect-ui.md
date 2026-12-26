@@ -8,6 +8,11 @@
 
 Author Pi Roam web facets (`*.tsx`) in React + `@earendil-works/elanor-react`, keeping all UI components thin and delegating state machines, routing, and resolution to pure synchronous TypeScript modules under `core/`.
 
+## Revisit When
+
+- Pi Roam adds a framework-agnostic web facet mount or native Effect UI adapter so `<HostedView>` and Chord hooks no longer require React + Elanor.
+- A workspace surface moves out of Pi Roam's browser facet into a standalone web app or native desktop client where Effect UI applies directly.
+
 ## Trade-offs
 
 | Dimension | React + Elanor (Chosen) | Effect UI inside Pi Roam |

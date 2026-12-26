@@ -18,10 +18,10 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "26.15.1"
-      - name: Architecture & purity checks
+      - name: Architecture fitness functions & negative fixtures
         run: |
-          node scripts/check-core-purity.mjs
-          node scripts/check-core-purity.mjs --verify-fixtures
+          node scripts/check-architecture.mjs
+          node scripts/check-architecture.mjs --verify-fixtures
       - name: Plugin checks & tests (active once Slice S3 adds package.json)
         run: |
           if [ -f package.json ]; then

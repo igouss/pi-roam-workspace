@@ -1,13 +1,13 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-# Print the architectural rules mechanically enforced in this repository
+# Print all architectural fitness functions mechanically enforced in this repository
 check-list:
-    @node scripts/check-core-purity.mjs --list
+    @node scripts/check-architecture.mjs --list
 
-# Fast check: core purity + negative fixtures + ADRs (+ npm run check once S3 lands)
+# Fast check: architecture fitness suite + negative fixtures (+ npm run check once S3 lands)
 check:
-    node scripts/check-core-purity.mjs
-    node scripts/check-core-purity.mjs --verify-fixtures
+    node scripts/check-architecture.mjs
+    node scripts/check-architecture.mjs --verify-fixtures
     @if [ -f package.json ]; then npm run check; fi
 
 # Full verification gate before pushing or merging

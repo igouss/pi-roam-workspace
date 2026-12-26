@@ -8,6 +8,11 @@
 
 Use zero-dependency strict TypeScript + Chord inside Pi Roam plugin facets (`igouss.workspace`, `igouss.gondolin`, `igouss.wayland-gui`), matching existing first-party plugins (`pi-roam-relay`, `pi-roam-accounts`, `pi-roam-rexweb`). Preserve Effect's semantics in `core/` via explicit discriminated-union `Result<T, E>` types and injected port interfaces. Any future out-of-process daemon (such as a V2 Wayland VA-API capture service) is outside Chord and should follow `igouss/architecture` (`profiles/RUST.md` or `profiles/TYPESCRIPT.md`) directly.
 
+## Revisit When
+
+- Server-side orchestration inside a plugin grows complex enough (multi-step retries, structured concurrency, resource scopes) that plain async TS + Chord `Ctx` becomes error-prone compared to Effect 4.x.
+- A component splits out of Chord into a standalone daemon (e.g., V2 Wayland streamer), where Effect 4.x or Rust should be adopted immediately.
+
 ## Trade-offs
 
 | Dimension | Plain Strict TS + Chord (Chosen) | Effect 4.x inside Chord Facets |

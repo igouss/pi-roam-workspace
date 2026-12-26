@@ -8,6 +8,11 @@
 
 Persist all workspace entities, sandbox metadata, and credentials exclusively through Pi Roam's `Things`, Chord `Store`, and `Secrets` vault, accessed behind narrow driven port interfaces instantiated in `server.ts`. Never create an unmanaged sidecar SQLite file or store plaintext secrets outside the vault.
 
+## Revisit When
+
+- A workspace capability requires high-throughput relational queries, full-text indexing, or binary blob storage that Chord `Store` / Pi Roam `Things` cannot express without awkward workarounds.
+- A component needs to operate standalone outside a running Pi Roam server.
+
 ## Trade-offs
 
 | Dimension | Pi Roam `Things` / `Store` / `Secrets` (Chosen) | Plugin-Owned SQLite |
