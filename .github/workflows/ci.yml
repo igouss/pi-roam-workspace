@@ -23,3 +23,5 @@ jobs:
           node scripts/check-hygiene.mjs
           node scripts/check-docs.mjs
           node --test scripts/check-docs.test.mjs
+      - name: Architecture fitness checks
+        uses: igouss/arch-check@v0.2.0
