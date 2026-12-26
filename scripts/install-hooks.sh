@@ -5,6 +5,12 @@ set -euo pipefail
 repo_root="$(git rev-parse --show-toplevel)"
 cd "$repo_root"
 
+hooks_path="$(git config --get core.hooksPath 2>/dev/null || true)"
+if [ -n "$hooks_path" ] && [ -x "$hooks_path/pre-commit" ]; then
+  echo "[PASS] Global git hooks already active via core.hooksPath=$hooks_path."
+  exit 0
+fi
+
 if command -v lefthook >/dev/null 2>&1; then
   lefthook install
   echo "[PASS] Installed git hooks via lefthook (lefthook.yml)."
@@ -36,6 +42,7 @@ cd "$(git rev-parse --show-toplevel)"
 node scripts/check-hygiene.mjs
 node scripts/check-docs.mjs
 node --test scripts/check-docs.test.mjs
+arch-check check .
 '
 
 install_hook "pre-commit" "$hook_body"
