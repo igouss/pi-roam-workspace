@@ -17,7 +17,7 @@ Author Pi Roam web facets (`*.tsx`) in React + `@earendil-works/elanor-react`, k
 
 | Dimension | React + Elanor (Chosen) | Effect UI inside Pi Roam |
 | :--- | :--- | :--- |
-| Native `<HostedView>` composition (`superdao.journal`, `pi-kanban-orchestrator`, `rcarmo.editor`) | First-class, zero bridge overhead | Requires mounting a separate DOM island; loses React context, Chord hooks, and Elanor theme tokens |
+| Native `<HostedView>` composition (`pi-kanban-orchestrator`, `rcarmo.editor`) | First-class, zero bridge overhead | Requires mounting a separate DOM island; loses React context, Chord hooks, and Elanor theme tokens |
 | `devbox-nix/modules/pi-plugins/framework.nix` compatibility | Passes eval-time Elanor/TSX and Chromium `componentPage` gates natively | Requires custom bundler and runtime npm dependency |
 | Alignment with `profiles/TYPESCRIPT.md` | Deliberate deviation; mitigated by keeping `.tsx` thin and testing `core/` purely | Matches TS profile directly |
 | Zero runtime npm dependencies | Yes (host provides React & Elanor) | No (must bundle `effect` + `effect/ui`) |

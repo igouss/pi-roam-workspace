@@ -1,30 +1,22 @@
 # Workspace
 
-A **standalone Pi Roam App** (`igouss.workspace.app`, plugin `igouss.workspace`) built directly on Pi Roam's foundational libraries (`PaneLayout`, `SessionFrame`, `HostedView`, `FileViewers`, `KeptTerminals`, and standard `Places`) with a modular **Surface & Capability Registry Model** that brings together AI coding in isolated micro-VM sandboxes, code editing, Kanban orchestration, daily journaling, multi-host terminals/SSH, and lightweight Wayland Linux GUI streaming — while staying cleanly extensible for future surfaces such as a **Web IDE** and **CI/CD**.
+Standalone Pi Roam App (`igouss.workspace.app`, plugin `igouss.workspace`) composing AI coding in isolated micro-VM sandboxes, code editing, Kanban orchestration, multi-host terminals/SSH, and lightweight Wayland Linux GUI streaming on native Pi Roam primitives.
 
-> **Status:** Slices `S0` (zero-dep public contract) and `S3` (pure core + standalone `WorkspaceApp` over native `PaneLayout` + Chromium tests) implemented. Start with [`AGENTS.md`](AGENTS.md) and [`spec/README.md`](spec/README.md).
+## Cross-Repo Topology
 
-## Component & Repository Topology
-
-Each major capability lives in its own repository (first-party under `igouss/` or an unmodified upstream community plugin packaged declaratively via [`igouss/devbox-nix`](https://github.com/igouss/devbox-nix)) with **strictly unidirectional dependencies** (`igouss.workspace` stays zero-dep; downstream plugins contribute inward via `@igouss/pi-roam-workspace/contract.web` tokens/registries):
-
-| Capability | Repository | Plugin / Kind | Role in Workspace |
+| Capability | Repository | Plugin / Kind | Role |
 | :--- | :--- | :--- | :--- |
-| **Workspace Shell & Component Model** | `igouss/pi-roam-workspace` *(this repo)* | `igouss.workspace` | Standalone Pi Roam `appView` over `PaneLayout` & `SessionFrame`, persistent rail, URL router, extension registries/tokens, and zero-import adapters |
-| **AI Sandboxes (Existing / New / Fork)** | `igouss/pi-roam-gondolin` | `igouss.gondolin` | Local Gondolin micro-VMs (`devbox-sandbox:latest`), `.qcow2` checkpoints, policy-checked `Sandbox.fork`, and `SandboxStartPicker` contributed to `SandboxLauncherToken` |
-| **Wayland GUI Apps** | `igouss/pi-roam-wayland-gui` *(Phase 4)* | `igouss.wayland-gui` | Headless Wayland compositor + `wayvnc` (`0o700` Unix socket) / noVNC (upgradable to VA-API H.264 + WebCodecs) for Wayland apps like Antigravity |
-| **Code Editor** | `rcarmo/pi-roam-plugins` (`plugins/editor`) | `rcarmo.editor` | CodeMirror 6 + Shiki + Vim `FileViewers` (`Edit` tab in `code` surface) and `SessionParts` side-pane inside `SessionFrame` (coexists with future Web IDE) |
-| **Kanban Board & Orchestrator** | `mitsuhiko/pi-kanban-orchestrator` | `mitsuhiko.kanbanestrator` | Board, parallel agents in worktrees, side-by-side diff review, and Review Inbox (hosted via `<HostedView>`) |
-| **Work Journal** *(deferred)* | Future native Pi Roam plugin | `capability: "journal"` | Deferred (`superdao.journal` skipped); drops in cleanly via `WorkspaceSurfaces` later |
-| **Terminals & Remote Hosts** | Pi Roam `pi.terminals` (`KeptTerminals`) & `pi.ssh`, `igouss/pi-roam-relay`, `igouss/pi-roam-rexweb`, `rcarmo.webterm` *(in `SessionFrame`)* | `pi.environments.machine` | Persistent session-less Ghostty / Rex shells on `This device`, Gondolin VMs, Tailscale Relay hosts, or SSH hosts |
-| **Declarative Packaging & Smoke Gate** | `igouss/devbox-nix` | Nix flake + `framework.nix` | Pins, packages, stages contracts, typechecks, and live-boot smoke-tests all plugins together |
+| **Workspace Shell** | `igouss/pi-roam-workspace` *(this repo)* | `igouss.workspace` | Standalone `appView` over `PaneLayout` & `SessionFrame`, rail, URL router, public contracts |
+| **AI Sandboxes** | `igouss/pi-roam-gondolin` | `igouss.gondolin` | Gondolin micro-VMs, checkpoints, `Sandbox.fork`, `SandboxStartPicker` |
+| **Wayland GUI Apps** | `igouss/pi-roam-wayland-gui` *(Phase 4)* | `igouss.wayland-gui` | Headless Wayland + `wayvnc` (`0o700` Unix socket) / noVNC for Wayland apps |
+| **Code Editor** | `rcarmo/pi-roam-plugins` (`plugins/editor`) | `rcarmo.editor` | `FileViewers` (`Edit` tab) & `SessionParts` side-pane |
+| **Kanban & Orchestrator** | `mitsuhiko/pi-kanban-orchestrator` | `mitsuhiko.kanbanestrator` | Board, parallel worktree agents, diff review via `<HostedView>` |
+| **Terminals & Remote Hosts** | Pi Roam `pi.terminals`/`pi.ssh`, `igouss/pi-roam-relay`, `igouss/pi-roam-rexweb`, `rcarmo.webterm` | `pi.environments.machine` | Session-less Ghostty / Rex shells across local, Gondolin, Relay, and SSH hosts |
+| **Declarative Packaging** | `igouss/devbox-nix` | Nix flake + `framework.nix` | Packaging, contract staging, cross-version `tsc`, live multi-plugin smoke test |
 
-## Documentation Index
+## Docs
 
-- **[`AGENTS.md`](AGENTS.md)** — Onboarding instructions, architectural guardrails, reference paths, and fitness-check commands for AI coding agents.
-- **[`ARCHITECTURE.md`](ARCHITECTURE.md)** — 4-layer architecture, standalone `WorkspaceApp` over Pi Roam primitives (`PaneLayout`, `SessionFrame`), Surface/Capability Registry Model, and alignment with `igouss/architecture`.
-- **[`spec/README.md`](spec/README.md)** — Master EARS product specification, domain model, invariants, properties, external `[verify PH<N>]` claims, and ordered vertical slice roadmap (`S0`–`S12`).
-- **[`spec/sandbox-fork-launcher.md`](spec/sandbox-fork-launcher.md)** — Phase 1 implementation spec for `Sandbox.fork` and `SandboxStartPicker` in `igouss/pi-roam-gondolin`.
-- **[`spec/wayland-gui.md`](spec/wayland-gui.md)** — Phase 4 spike-gated implementation spec for lightweight Wayland GUI streaming in `igouss/pi-roam-wayland-gui`.
-- **[`spec/devbox-integration.md`](spec/devbox-integration.md)** — Phase 3 `framework.nix` updates, declarative packaging, contract staging, and smoke-test plan for `igouss/devbox-nix`.
-- **[`docs/adr/`](docs/adr/)** — Architecture Decision Records (`D1`–`D9`), each treated as a falsifiable working assumption with explicit `## Revisit When` triggers and mechanical fitness checks.
+- [`AGENTS.md`](AGENTS.md)
+- [`ARCHITECTURE.md`](ARCHITECTURE.md)
+- [`spec/README.md`](spec/README.md) · [`spec/sandbox-fork-launcher.md`](spec/sandbox-fork-launcher.md) · [`spec/wayland-gui.md`](spec/wayland-gui.md) · [`spec/devbox-integration.md`](spec/devbox-integration.md)
+- [`docs/adr/`](docs/adr/)

@@ -6,7 +6,7 @@
 
 ## Decision
 
-Adopt Pi Roam's flat root layout (`plugin.ts`, `contract.ts`, `contract.web.ts`, `own.ts`, `server.ts`, `web.tsx`, `test/*.test.ts(x)`) and isolate all pure synchronous domain/Decider logic inside `core/*.ts` with zero external imports (not even `import type` from `@earendil-works/*` or bare Node builtins). Enforce core purity, Pi Roam contract boundaries, Elanor compound tags, test traceability, and ADR governance mechanically via `scripts/check-architecture.mjs` (backed by negative fixtures under `test/fixtures/architecture/`) wired into `just check`, `lefthook.yml`, and CI. Ensure `tsconfig.json` includes `["*.ts", "*.tsx", "core/*.ts"]`, and update `devbox-nix/modules/pi-plugins/framework.nix` in `S3`/`S7` so `collectSourceFiles` recurses into `core/` and `extraRm` prunes `scripts`, `spec`, `justfile`, `AGENTS.md`, and `ARCHITECTURE.md`.
+Adopt Pi Roam's flat root layout (`plugin.ts`, `contract.ts`, `contract.web.ts`, `own.ts`, `server.ts`, `web.tsx`, `test/*.test.ts(x)`) and isolate all pure synchronous domain/Decider logic inside `core/*.ts` with zero external imports (not even `import type` from `@earendil-works/*` or bare Node builtins). Mechanical enforcement lives in `scripts/check-architecture.mjs` and `devbox-nix/modules/pi-plugins/framework.nix`.
 
 ## Revisit When
 
