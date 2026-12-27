@@ -4,11 +4,11 @@ Read [`ARCHITECTURE.md`](ARCHITECTURE.md), [`spec/README.md`](spec/README.md), a
 
 ## Reference Sources (Never Guess APIs)
 
-- **Sibling repos:** `~/igouss/{architecture,devbox-nix,pi-roam-gondolin,pi-roam-tailscale-auth}`
-- **Upstream:** `~/.pi/agent/repos/{pi/apps/roam,gondolin}` (or `earendil-works/{pi,gondolin}` via `gh api`); unmodified community plugins `mitsuhiko/pi-kanban-orchestrator` and `rcarmo/pi-roam-plugins`.
+- **Single source of truth is code:** Discover active sibling repos under `~/igouss/*` and enabled plugins/services directly from `~/igouss/devbox-nix` rather than expecting docs to enumerate them.
+- **Upstream:** Inspect local upstream clones under `~/.pi/agent/repos/` or query upstream repos via `gh api` before assuming Pi Roam, Gondolin, or community plugin APIs.
 
 ## Working Rules
 
-- **Built-in shell + polyglot services ([`adr:builtin-pi-roam-shell`](docs/adr/builtin-pi-roam-shell.md), [`adr:polyglot-services-and-thin-ts-adapters`](docs/adr/polyglot-services-and-thin-ts-adapters.md)):** Compose through built-in Pi Roam; keep TS minimal (unavoidable native SDK plugins + proposed generic bridge) and build daemons/UIs in the best language for the job.
-- **Standard transport ([`adr:polyglot-services-and-thin-ts-adapters`](docs/adr/polyglot-services-and-thin-ts-adapters.md), [`adr:rust-wayland-daemon-over-tailscale`](docs/adr/rust-wayland-daemon-over-tailscale.md)):** Use HTTP/WS (or WebTransport/WebRTC) over Tailscale or sandbox ingress—never Unix sockets across components or Node proxy hops for streaming/UI.
-- **Human-judgment & hygiene:** Never mark an ADR `Status: Accepted` or settle an open `q:*` without explicit user approval. Keep docs high-level, refactor cleanly with zero compat shims, and verify `[verify PH<N>]` against upstream before starting `PH<N>`.
+- **Built-in shell & cohesive TS UI ([`adr:builtin-pi-roam-shell`](docs/adr/builtin-pi-roam-shell.md)):** Build simple, cohesive frontends in TypeScript on top of Pi Roam's native UI—no Pi Roam fork, no custom shell replacement, and no iframe-embedded UIs.
+- **Polyglot cores ([`adr:polyglot-services-and-thin-ts-adapters`](docs/adr/polyglot-services-and-thin-ts-adapters.md)):** Prefer polyglot compute/domain logic compiled to WASM (or standalone HTTP/WS services when out-of-process execution is needed), keeping the UI in TypeScript. Build a shared generic TS bridge only when multiple services justify it.
+- **Docs hygiene & human judgment:** Never mark an ADR `Status: Accepted` or settle an open `q:*` without explicit user approval. Keep docs high-level—never repeat inventories, configs, or details discoverable from code—refactor cleanly with zero compat shims, and verify `[verify PH<N>]` against upstream before starting `PH<N>`.

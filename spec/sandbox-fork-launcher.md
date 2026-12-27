@@ -1,6 +1,6 @@
-# Phase 2 Spec — Sandbox Forking & Start Launcher (`igouss/pi-roam-gondolin`)
+# Phase 2 Spec — Sandbox Forking & Start Launcher
 
-Repo: `~/igouss/pi-roam-gondolin` (`igouss.gondolin`) · Slices: `slice:fork-rpc`, `slice:fork-launcher-ui`
+Slices: `slice:fork-rpc`, `slice:fork-launcher-ui`
 
 ## 1. `slice:fork-rpc` — Fork Planner & `Sandbox.fork` RPC
 

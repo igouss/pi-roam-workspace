@@ -1,20 +1,19 @@
 # Architecture — Personal Workspace
 
-High-level architectural intent, polyglot boundaries, and Pi Roam integration.
+High-level architectural intent, polyglot boundaries, and Pi Roam integration. Concrete component inventories, plugin lists, and wiring live in code (`devbox-nix` and sibling repos)—never duplicated here.
 
 ## 1. Design Philosophy
 
-Compose the workspace from **unmodified Pi Roam, unmodified community plugins, and standalone polyglot services**—no Pi Roam fork, no custom React workbench (`adr:builtin-pi-roam-shell`), and no single-language lock-in (`adr:polyglot-services-and-thin-ts-adapters`):
+Compose the workspace from **unmodified Pi Roam, unmodified community plugins, cohesive TypeScript UIs, and polyglot cores/services**—no Pi Roam fork, no custom shell replacement, and no iframes ([`adr:builtin-pi-roam-shell`](docs/adr/builtin-pi-roam-shell.md)):
 
-1. **Built-in shell & trust fabric (`adr:pi-roam-things-and-vault-storage`, `adr:builtin-pi-roam-shell`):** Use Pi Roam's native `pi.coding` and `Home` UI, `Places`, `Things`, `Secrets`, `pi-env`, and `CodeMode` directly, with community plugins run unmodified.
-2. **Polyglot services via one generic bridge (`adr:polyglot-services-and-thin-ts-adapters`, Proposed):** One reusable TS bridge (`igouss/pi-roam-apps`) discovers standalone services through a manifest (`GET /.well-known/pi-service.json`) and mediates a shared browser-to-agent `postMessage` bus, so new services need zero TS code.
-3. **Standard multi-host & sandbox transport (`adr:polyglot-services-and-thin-ts-adapters`, `adr:rust-wayland-daemon-over-tailscale`):** Standalone services speak HTTP/WS (or WebTransport/WebRTC) over Tailscale Serve (`svc:*`) or sandbox ingress; private local IPC stays internal to a daemon.
-4. **Zero custom cross-repo contracts (`adr:separate-repos-per-component`):** Community plugins and first-party repos assemble declaratively in `igouss/devbox-nix`.
+1. **Built-in shell & cohesive TS UI ([`adr:builtin-pi-roam-shell`](docs/adr/builtin-pi-roam-shell.md), [`adr:pi-roam-things-and-vault-storage`](docs/adr/pi-roam-things-and-vault-storage.md)):** Build simple UIs directly in TypeScript on top of Pi Roam's native extension points, `Things`, `Store`, and `Secrets`, and consume community plugins unmodified.
+2. **Polyglot cores, WASM-first ([`adr:polyglot-services-and-thin-ts-adapters`](docs/adr/polyglot-services-and-thin-ts-adapters.md), Proposed):** Implement heavy or domain-critical logic in the best language for the job—primarily targeting **WASM** inside Pi Roam's runtime, or standalone out-of-process services over standard HTTP/WS (or WebTransport/WebRTC) when OS/host isolation demands it. Introduce a shared generic TS bridge only when needed.
+3. **Independent components assembled declaratively ([`adr:separate-repos-per-component`](docs/adr/separate-repos-per-component.md)):** Keep components in independent repositories with zero custom cross-repo contract packages, assembled declaratively in Nix.
+4. **Continuous architecture enforcement:** Source-level analysis and architecture checks are a continuous WIP as this greenfield workspace evolves alongside bleeding-edge frameworks.
 
 ## 2. Architecture Decision Records
 
-- [`adr:builtin-pi-roam-shell`](docs/adr/builtin-pi-roam-shell.md) *(Accepted)* — Built-in Pi Roam shell, unmodified community plugins, and framework-free polyglot UIs
-- [`adr:pi-roam-things-and-vault-storage`](docs/adr/pi-roam-things-and-vault-storage.md) *(Accepted)* — Pi Roam storage for plugins, service-owned state for daemons
-- [`adr:polyglot-services-and-thin-ts-adapters`](docs/adr/polyglot-services-and-thin-ts-adapters.md) *(Proposed)* — Polyglot services + single generic TS bridge (`igouss.apps`)
-- [`adr:rust-wayland-daemon-over-tailscale`](docs/adr/rust-wayland-daemon-over-tailscale.md) *(Proposed)* — Rust Wayland host & sandbox daemon over HTTP/WS
-- [`adr:separate-repos-per-component`](docs/adr/separate-repos-per-component.md) *(Accepted)* — Independent repos per component
+- [`adr:builtin-pi-roam-shell`](docs/adr/builtin-pi-roam-shell.md) *(Accepted)* — Built-in Pi Roam shell, unmodified community plugins, and cohesive TypeScript UI (no iframes)
+- [`adr:pi-roam-things-and-vault-storage`](docs/adr/pi-roam-things-and-vault-storage.md) *(Accepted)* — Pi Roam storage for plugins, service-owned state for standalone daemons
+- [`adr:polyglot-services-and-thin-ts-adapters`](docs/adr/polyglot-services-and-thin-ts-adapters.md) *(Proposed)* — WASM-first polyglot cores, standalone services when needed, and deferred generic TS bridge
+- [`adr:separate-repos-per-component`](docs/adr/separate-repos-per-component.md) *(Accepted)* — Independent repos per component with declarative Nix assembly

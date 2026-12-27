@@ -1,24 +1,26 @@
-# Use Built-In Pi Roam Shell, Unmodified Community Plugins & Polyglot UIs
+# Built-In Pi Roam Shell, Unmodified Community Plugins & Cohesive TypeScript UI
 
 - **Status:** Accepted
 - **Date:** 2026-12-26
-- **Context:** Pi Roam already ships built-in `pi.coding` and `Home` chrome plus native extension points (`SessionParts`, `FileViewers`, `HomeParts`, `CodingRailSections`). Mature community plugins (`rcarmo.editor`, `rcarmo.webterm`, `mitsuhiko.kanbanestrator`) target these native points directly (`superdao.journal` hardcodes user/vault config in `profile.ts` and is skipped), while standalone services served over HTTPS/WS do not need React or TypeScript UIs.
+- **Context:** Pi Roam provides a cohesive shell, design system, reactive state model, and native plugin extension points. Replacing the shell creates heavy maintenance overhead, while embedding separate web UIs via iframes breaks UX cohesion, focus/clipboard ergonomics, and tight integration with Pi Roam state.
 
 ## Decision
 
-Compose the Personal Workspace directly on Pi Roam's **built-in `pi.coding` and `Home` apps** with zero custom React `WorkspaceApp` shell, zero Pi Roam fork, and zero cross-repo contract staging:
-1. **Minimal React/TS surface:** Confine TypeScript/React strictly to unavoidable native Pi Roam SDK plugins (`igouss.gondolin`, `igouss.tailscale`, and future generic bridge glue); let standalone services (e.g., `rexweb`, future `pi-wayland-guid`) serve their own framework-free web UIs over authenticated HTTPS/WS.
-2. **Unmodified community plugins:** Package and enable `rcarmo.editor`, `rcarmo.webterm`, and `mitsuhiko.kanbanestrator` unmodified in `igouss/devbox-nix`—zero custom adapter wrappers, zero source patches, zero forks.
+Compose the Personal Workspace directly on Pi Roam's **built-in shell and native UI** with zero Pi Roam fork, zero custom shell replacement, and zero iframe-embedded UIs:
+
+1. **Cohesive TypeScript frontend:** Keep frontend UI simple and build directly on top of Pi Roam's existing TypeScript/React UI primitives and native extension points.
+2. **Polyglot logic behind TS UI:** Use other languages (primarily compiled to WASM, or standalone services when out-of-process execution is genuinely required) for domain/compute/system work while keeping user-facing UI unified in TypeScript.
+3. **Unmodified community plugins:** Package and enable community plugins unmodified via declarative Nix assembly—zero source patches, zero forks. Concrete plugin selections live in Nix config, not in prose.
 
 ## Revisit When
 
-- Daily use of built-in Pi Roam + `rexweb` reveals a concrete navigation or split-layout bottleneck that built-in extension points cannot solve.
-- An upstream community plugin breaks compatibility with a pinned `pi-suite` release or is abandoned—replace it with a focused standalone service or native plugin rather than maintaining patches.
+- Daily use of built-in Pi Roam reveals a concrete navigation or layout bottleneck that native extension points cannot solve.
+- An upstream community plugin breaks compatibility with a pinned Pi Roam release or is abandoned—replace it rather than maintaining patches.
 
 ## Trade-offs
 
-| Dimension | Built-In Pi Roam + Unmodified Plugins + Polyglot UIs (Chosen) | Custom React `WorkspaceApp` / Wrapped Adapters | Forking Pi Roam / Community Plugins |
+| Dimension | Built-In Pi Roam + Cohesive TS UI (Chosen) | Iframe-Embedded Standalone UIs | Custom Shell / Fork |
 | :--- | :--- | :--- | :--- |
-| React/TS maintenance | Minimal host glue only; inherits upstream upgrades | Full custom shell + cross-repo contracts & adapters | Permanent fork and merge burden |
-| Community plugins | Native compatibility, zero patches | Custom host/discovery wrappers per plugin | Breaks upstream releases |
-| UI stack freedom | Any language/web stack over HTTPS/WS | Locked to React/TS | Locked to one stack |
+| UX & state cohesion | Native design tokens, focus, keyboard, and reactive state | Fragmented UI, iframe focus/clipboard/CSP friction | High upfront & upgrade cost |
+| Maintenance surface | Minimal UI glue; inherits upstream upgrades | Separate frontend stacks + cross-origin bus | Permanent fork/merge burden |
+| Backend language freedom | Polyglot via WASM or APIs behind thin TS views | Any web stack | Locked to fork stack |

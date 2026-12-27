@@ -1,16 +1,13 @@
-# Declarative Integration Spec — `igouss/devbox-nix`
+# Declarative Integration Spec — Nix Assembly
 
-Repo: `~/igouss/devbox-nix` · Slices: `slice:community-plugins`, `slice:wayland-packaging`
+Slices: `slice:community-plugins`
 
 ## 1. Objective
 
-Assemble unmodified community plugins, `igouss.apps`, compiled polyglot daemons, and Tailscale `svc:*` endpoints declaratively so Nix checks and live smoke tests verify the workspace with zero imperative installs (`adr:separate-repos-per-component`, `adr:builtin-pi-roam-shell`).
+Assemble unmodified community plugins, first-party plugins, compiled polyglot artifacts, and standalone services declaratively in `devbox-nix` so Nix checks and live smoke tests verify the workspace with zero imperative installs (`adr:separate-repos-per-component`, `adr:builtin-pi-roam-shell`).
 
-## 2. Modules
+The Nix flake configuration is the single source of truth for the concrete set of enabled plugins, binaries, and ingress routes—do not mirror that inventory here.
 
-- **Community plugins (`slice:community-plugins`):** Package and enable `rcarmo.editor`, `rcarmo.webterm`, and `mitsuhiko.kanbanestrator` `[verify PH1]` alongside active first-party plugins (`igouss.gondolin`, `igouss.tailscale`) and standalone `rexweb`.
-- **Polyglot bridge & Wayland daemon (`slice:wayland-packaging`):** Register `igouss.apps` with declarative service URLs and credential paths; package `pi-wayland-guid` as a user service behind Tailscale ingress (and optionally in the Gondolin guest image).
+## 2. Verification Gate
 
-## 3. Verification Gate
-
-`nix flake check` passes all plugin and Rust checks, and live smoke boots all plugins cleanly without server errors.
+`nix flake check` passes all configured checks, and live smoke boots all enabled plugins cleanly without server errors. `[verify PH1]`

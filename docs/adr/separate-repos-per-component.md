@@ -2,22 +2,23 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-26
-- **Context:** Each workspace component has its own language, runtime, and release cadence (`pi-roam-gondolin`, `pi-roam-tailscale-auth`, `devbox-nix`, and future polyglot services such as `pi-roam-apps` and `pi-wayland-gui`). Using Pi Roam's built-in `pi.coding` and `Home` (`adr:builtin-pi-roam-shell`) eliminates the need for a shared custom workspace contract package.
+- **Context:** Workspace components evolve with different languages, toolchains, and release cadences. Building directly on Pi Roam's built-in shell (`adr:builtin-pi-roam-shell`) eliminates the need for a custom shared workspace contract package.
 
 ## Decision
 
-Keep each first-party component in its own repository under `igouss/`:
-1. **Zero custom cross-repo contract package:** Every thin Pi Roam plugin depends *only* on `@earendil-works/pi-roam` (using built-in `HomeParts`, `CodingRailSections`, `SessionParts`, `LocationPicker`, and `CodeMode`).
-2. **Independent toolchains:** Each repo uses the best language/tooling for its job (Rust, TypeScript, etc.) and communicates over standard HTTP/WS (Tailscale `svc:*` or `pi-env`).
-3. **Declarative assembly in `devbox-nix`:** `igouss/devbox-nix` pins all plugin repos, native daemon binaries, systemd units, and Tailscale `devbox.ingress.services` declaratively.
+Keep each first-party component in its own independent repository:
+
+1. **Zero custom cross-repo contract package:** Pi Roam plugins depend only on Pi Roam's public SDK rather than a shared custom workspace contract package.
+2. **Independent toolchains:** Each repo chooses the language and tooling that fits its role (Rust, WASM, TypeScript, Nix, etc.) and communicates across process/host boundaries over standard HTTP/WS (or WebTransport/WebRTC).
+3. **Declarative Nix assembly:** All active repositories, plugins, binaries, services, and ingress routes are pinned and wired declaratively in Nix—the flake configuration is the single source of truth for what is deployed.
 
 ## Revisit When
 
-- A future custom shell (`adr:builtin-pi-roam-shell`) introduces shared cross-plugin registries requiring a dedicated contract package.
+- A future custom shell or shared cross-plugin protocol introduces registries that cannot be expressed through Pi Roam's built-in contracts.
 
 ## Trade-offs
 
-| Dimension | Independent Repos + Built-In Pi Roam Contracts (Chosen) | Shared Custom Workspace Contract Package | Single Multi-Language Monorepo |
+| Dimension | Independent Repos + Declarative Nix Assembly (Chosen) | Shared Custom Contract Package | Single Multi-Language Monorepo |
 | :--- | :--- | :--- | :--- |
-| Cross-repo coupling | Zero (every plugin depends only on `@earendil-works/pi-roam`) | Contract staging & CI sync across repos | Mixed toolchains & lockfiles |
-| Polyglot isolation | Clean per-component Rust/TS builds | Same, plus TS contract dep everywhere | Shared CI/build complexity |
+| Cross-repo coupling | Zero custom contract staging across repos | Contract versioning & CI sync overhead | Tightly coupled build graph |
+| Polyglot isolation | Clean per-component Rust/WASM/TS toolchains | Extra TS contract dep everywhere | Mixed toolchains & lockfiles |
