@@ -8,9 +8,9 @@
 
 Keep each first-party component in its own independent repository:
 
-1. **Zero custom cross-plugin domain contract package:** Pi Roam plugins maintain zero custom cross-plugin domain contract staging; they may optionally consume the domain-agnostic shared kit (`adr:shared-pi-roam-kit`) for reusable plumbing, lint presets, and test harnesses.
-2. **Independent toolchains:** Each repo chooses the language and tooling that fits its role (Rust, WASM, TypeScript, Nix, etc.) and communicates across process/host boundaries over standard HTTP/WS (or WebTransport/WebRTC).
-3. **Declarative Nix assembly:** All active repositories, plugins, binaries, services, and ingress routes are pinned and wired declaratively in Nix—the flake configuration is the single source of truth for what is deployed.
+- **Zero central workspace contract package:** Plugins never share a central cross-repo workspace contract package; they may optionally consume the domain-agnostic shared kit (`adr:shared-pi-roam-kit`) for reusable plumbing, lint presets, and test harnesses. When one plugin extends a capability-platform plugin (such as `igouss.github` building on `igouss.webhooks`), it uses Pi Roam's native plugin-to-plugin model: pinned npm dependency on the provider's facet-split `./contract*` exports plus `plugin.json` `"requires"` whenever it depends on the provider's running code.
+- **Independent toolchains:** Each repo chooses the language and tooling that fits its role (Rust, WASM, TypeScript, Nix, etc.) and communicates across process/host boundaries over standard HTTP/WS (or WebTransport/WebRTC).
+- **Declarative Nix assembly:** All active repositories, plugins, binaries, services, and ingress routes are pinned and wired declaratively in Nix—the flake configuration is the single source of truth for what is deployed.
 
 ## Revisit When
 
