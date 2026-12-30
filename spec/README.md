@@ -1,6 +1,6 @@
 # Personal Workspace — Product Spec
 
-Tier: 0 → 1 · Built-in Pi Roam UI + polyglot cores (WASM-first, standalone services when needed) + declarative Nix assembly.
+Tier: 0 → 1 · Built-in Pi Roam UI + polyglot cores (WASM-first, standalone services when needed) + self-contained Pi Roam plugin sources.
 
 ## 1. Purpose
 
@@ -10,7 +10,7 @@ Unify AI coding in sandboxes, workspace tooling, and multi-host execution on top
 
 ### Built-In Shell & Composition
 - **`req:shell.builtin_composition`** All workspace workflows compose on Pi Roam's built-in UI with zero custom shell replacement, zero iframe-embedded UIs, and zero cross-repo contract staging (`adr:builtin-pi-roam-shell`, `adr:separate-repos-per-component`).
-- **`req:shell.unmodified_community_plugins`** Enabled community plugins run unmodified via declarative Nix assembly alongside first-party plugins and boot cleanly together in live smoke checks. `[verify PH1]`
+- **`req:shell.unmodified_community_plugins`** Enabled community plugins run unmodified via Pi Roam's native `plugin-sources` alongside first-party plugins and boot cleanly together in live smoke checks.
 - **`req:shell.reuse_multihost_terminals`** Multi-host terminal workflows reuse existing Pi Roam and host terminal capabilities without duplicating terminal UI.
 
 ### AI in Sandboxes (details: [`sandbox-fork-launcher.md`](sandbox-fork-launcher.md))
@@ -29,11 +29,11 @@ Unify AI coding in sandboxes, workspace tooling, and multi-host execution on top
 
 ## 4. Vertical Slices
 
-| Slice | Phase | Scope | Goal | Covers | Status |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **`slice:community-plugins`** | `PH1` | Nix assembly | Package & enable unmodified community plugins alongside first-party plugins in built-in Pi Roam | `req:shell.builtin_composition, req:shell.unmodified_community_plugins, req:shell.reuse_multihost_terminals` | `planned` |
-| **`slice:fork-rpc`** | `PH2` | Sandbox plugin | Pure fork planner, `Sandbox.fork` RPC, disk/secret cloning, offline twin tests | `req:fork.clone_preserves_source, req:fork.reject_invalid_requests, inv:fork.source_immutable, inv:fork.no_secret_policy_widening, prop:fork.atomic_rollback` | `planned` |
-| **`slice:fork-launcher-ui`** | `PH2` | Sandbox plugin | Fork launcher UI on built-in Pi Roam pickers/pages | `req:fork.launcher_choices, req:fork.bind_existing_sandbox, req:fork.create_new_sandbox, req:fork.clone_preserves_source` | `planned` |
+| Slice | Scope | Goal | Covers |
+| :--- | :--- | :--- | :--- |
+| **`slice:community-plugins`** | Plugin sources | Install & enable unmodified community plugins alongside first-party plugins in built-in Pi Roam | `req:shell.builtin_composition, req:shell.unmodified_community_plugins, req:shell.reuse_multihost_terminals` |
+| **`slice:fork-rpc`** | Sandbox plugin | Pure fork planner, `Sandbox.fork` RPC, disk/secret cloning, offline twin tests | `req:fork.clone_preserves_source, req:fork.reject_invalid_requests, inv:fork.source_immutable, inv:fork.no_secret_policy_widening, prop:fork.atomic_rollback` |
+| **`slice:fork-launcher-ui`** | Sandbox plugin | Fork launcher UI on built-in Pi Roam pickers/pages | `req:fork.launcher_choices, req:fork.bind_existing_sandbox, req:fork.create_new_sandbox, req:fork.clone_preserves_source` |
 
 ## 5. Future / TODO, ADRs, Open Questions & Non-Goals
 

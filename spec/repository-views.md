@@ -1,8 +1,8 @@
 # Repository Views & Projections — `pi-roam-workspace` Integration Spec
 
-Tier: 2 · Language(s): Rust (WASM core in `elephants-rs`) · TypeScript (`pi-roam-elephants`, `pi-roam-gondolin`) · Nix (`devbox-nix`)
+Tier: 2 · Language(s): Rust (WASM core in `elephants-rs`) · TypeScript (`pi-roam-elephants`, `pi-roam-gondolin`)
 
-Slices: `slice:elephants-core`, `slice:gondolin-layered-mount`, `slice:pi-roam-elephants-spike`, `slice:devbox-elephants-assembly`
+Slices: `slice:elephants-core`, `slice:gondolin-layered-mount`, `slice:pi-roam-elephants-spike`
 
 ---
 
@@ -38,8 +38,6 @@ Preserves `adr:separate-repos-per-component` (zero custom cross-repo TypeScript 
   - Integrates with Pi Roam's native sandbox launcher (`slice:fork-launcher-ui`) to select target repo(s) and workspace-defined role profiles, previewing effective `Hidden` / `RO` / `RW` scope before launch.
   - Orchestrates the **zero-copy Evaluator loop**: stacks `[Host Base + Holdout Overlay]` + `[Candidate Upperdir (RO)]` + `[Ephemeral Scratch (RW)]`, runs the configured verification command, records the redacted raw log for `Owner`/`Verifier`, and exposes only `SanitizedVerdictView` (`passed`, `failed_handles`) to the candidate agent.
   - Performs host-side **fold-back** after `elephants_wasm.wasm` approves `FoldBackSession`: presents the native Pi Roam diff review and applies the upperdir mutations cleanly onto a new host `jj` change (or `git` branch when not colocated with `jj`).
-- **`devbox-nix` (declarative assembly):**
-  - Pins `elephants-rs` (compiled `elephants_wasm.wasm`), `pi-roam-elephants`, and updated `pi-roam-gondolin` declaratively (`spec/devbox-integration.md`).
 
 ---
 
@@ -77,12 +75,11 @@ Preserves `adr:separate-repos-per-component` (zero custom cross-repo TypeScript 
 
 ## Slices
 
-| Slice | Owner Repo | Goal | Covers | Verification | Status |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **`slice:elephants-core`** | `elephants-rs` | Pure role-agnostic Rust → WASM core + `alchemy-domain-test` model, `Story` suite, `Verify::lock`, and Node WASM parity suite | `elephants-rs` `req:*`, `inv:*`, `prop:*` | `cargo test --workspace` + `wasm_parity.mjs` | `done` |
-| **`slice:gondolin-layered-mount`** | `pi-roam-gondolin` | Extend `contract.ts` (`Mount`), `settings.ts` (`checkedMounts`), and `sandboxes.ts` (`vfs.mounts`) with generic `hide`/`ro`/`rw` + stacked RO lowers + CoW upperdir + fork non-widening guard | `req:ws-views.zero_copy_mount`, `req:ws-views.mechanical_hiding`, `req:ws-views.fork_attenuation`, `inv:ws-views.no_host_mutation_before_foldback` | Gondolin VM isolation tests | `planned` |
-| **`slice:pi-roam-elephants-spike`** | `pi-roam-elephants` | Thin native Pi Roam plugin embedding `elephants_wasm.wasm`, loading workspace role profiles, launching/forking views, running zero-copy Evaluator stack, and folding back to `jj`/`git` | `req:ws-views.workspace_defined_roles`, `req:ws-views.zero_copy_eval_stack`, `req:ws-views.clean_vcs_foldback`, `prop:ws-views.conformance_to_elephants_model` | Live spike E2E + `WireApp` conformance | `planned` |
-| **`slice:devbox-elephants-assembly`** | `devbox-nix` | Pin `elephants-rs` WASM build, `pi-roam-elephants`, and updated `pi-roam-gondolin` declaratively | `spec/devbox-integration.md` | `nix flake check` + live smoke | `planned` |
+| Slice | Owner Repo | Goal | Covers |
+| :--- | :--- | :--- | :--- |
+| **`slice:elephants-core`** | `elephants-rs` | Pure role-agnostic Rust → WASM core + `alchemy-domain-test` model, `Story` suite, `Verify::lock`, and Node WASM parity suite | `elephants-rs` `req:*`, `inv:*`, `prop:*` |
+| **`slice:gondolin-layered-mount`** | `pi-roam-gondolin` | Generic `hide`/`ro`/`rw` + stacked RO lowers + CoW upperdir + fork non-widening guard | `req:ws-views.zero_copy_mount`, `req:ws-views.mechanical_hiding`, `req:ws-views.fork_attenuation`, `inv:ws-views.no_host_mutation_before_foldback` |
+| **`slice:pi-roam-elephants-spike`** | `pi-roam-elephants` | Thin native Pi Roam plugin embedding `elephants_wasm.wasm`, loading workspace role profiles, launching/forking views, running zero-copy Evaluator stack, and folding back to `jj`/`git` | `req:ws-views.workspace_defined_roles`, `req:ws-views.zero_copy_eval_stack`, `req:ws-views.clean_vcs_foldback`, `prop:ws-views.conformance_to_elephants_model` |
 
 ---
 
@@ -90,7 +87,7 @@ Preserves `adr:separate-repos-per-component` (zero custom cross-repo TypeScript 
 
 - **ADRs referenced:** `adr:builtin-pi-roam-shell`, `adr:pi-roam-things-and-vault-storage`, `adr:polyglot-services-and-thin-ts-adapters`, `adr:separate-repos-per-component`.
 - **Decided for spike:**
-  - Clean Separation across `elephants-rs` (standalone core repo), `pi-roam-gondolin` (generic layered mount primitive), and `pi-roam-elephants` (thin Pi Roam workflow plugin), assembled in `devbox-nix`.
+  - Clean separation across `elephants-rs` (standalone core repo), `pi-roam-gondolin` (generic layered mount primitive), and `pi-roam-elephants` (self-contained Pi Roam workflow plugin).
   - Live host working tree (`BaseMode::LiveWorkingTree`) as the spike's RO lower layer.
   - Roles defined purely as declarative data in `pi-roam-workspace` (overridable per repo via `.elephants.toml`), never hardcoded in `elephants-rs`.
   - Most-restrictive-wins path precedence (`Hidden` < `ReadOnly` < `ReadWrite`) with `ReadOnly` default for unmatched paths and `.git`/`.jj` auto-sealed whenever any path is `Hidden`.
