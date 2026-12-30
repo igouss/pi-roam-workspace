@@ -1,6 +1,6 @@
 # Domain-Agnostic Shared Kit for First-Party Pi Roam Plugins
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-29
 - **Context:** First-party Pi Roam plugins share substantial non-domain plumbing: contract and form helpers, Biome fitness presets, server config/HTTP/async/WASM/relay wiring, worker machine environment helpers, native Elanor UI hooks and components, and plugin staging/page test harnesses. Copying these helpers across repositories causes drift and repeats bug fixes, while bundling plugin-specific domain types into a shared package would couple independent repositories (`adr:separate-repos-per-component`).
 
@@ -25,7 +25,7 @@ Extract stable, domain-agnostic Pi Roam plugin foundations into a single dedicat
 
 ## Trade-offs
 
-| Dimension | Domain-Agnostic Shared Kit (Proposed) | Copy-Pasted Helpers Per Plugin | Shared Domain Contract Package |
+| Dimension | Domain-Agnostic Shared Kit (Chosen) | Copy-Pasted Helpers Per Plugin | Shared Domain Contract Package |
 | :--- | :--- | :--- | :--- |
 | Maintenance & drift | Single fix propagates by bumping one pinned tag | Bugs and lint rules drift across repos | Tight coupling across unrelated domains |
 | Plugin independence | Zero cross-plugin domain coupling | Zero cross-repo coupling | Forces synchronized domain releases |
