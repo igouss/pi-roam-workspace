@@ -4,7 +4,7 @@ Tier: 0 → 1 · Built-in Pi Roam UI + polyglot cores (WASM-first, standalone se
 
 ## 1. Purpose
 
-Unify AI coding in sandboxes, workspace tooling, and multi-host execution on top of Pi Roam's native UI without forking Pi Roam, building a custom shell, or fragmenting the UI with iframes (`adr:builtin-pi-roam-shell`, `adr:polyglot-services-and-thin-ts-adapters`). Concrete lists of active plugins, repos, and services are discovered from code (`devbox-nix` and sibling repos), not duplicated here.
+Unify AI coding in sandboxes, workspace tooling, and multi-host execution on top of Pi Roam's native UI without forking Pi Roam, building a custom shell, or fragmenting the UI with iframes (`adr:builtin-pi-roam-shell`, `adr:polyglot-services-and-thin-ts-adapters`). Concrete lists of active plugins and repos are discovered from the component repositories and Pi Roam's native `plugin-sources`, not duplicated here or coupled to host infrastructure.
 
 ## 2. Requirements
 

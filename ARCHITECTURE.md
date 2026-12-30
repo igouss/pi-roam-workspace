@@ -1,6 +1,6 @@
 # Architecture — Personal Workspace
 
-High-level architectural intent, polyglot boundaries, and Pi Roam integration. Concrete component inventories, plugin lists, and wiring live in code (`devbox-nix` and sibling repos)—never duplicated here.
+High-level architectural intent, polyglot boundaries, and Pi Roam integration. Concrete component inventories, plugin lists, and wiring live in the plugin repositories and Pi Roam's native plugin configuration—never duplicated here or coupled to host infrastructure.
 
 ## Design Philosophy
 
